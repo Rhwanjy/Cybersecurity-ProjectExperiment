@@ -31,7 +31,7 @@
         "ar": "Each Contracting State should ensure that the measures implemented protect, as appropriate, the confidentiality, integrity and availability of the identified critical systems and/or data. The measures should include, inter alia, security by design, supply chain security, network separation, and the protection and/or limitation of any remote access capabilities, as appropriate and in accordance with the risk assessment carried out by its relevant national authorities."
       },
       "type": "unverified",
-      "url": "",
+      "url": "https://store.icao.int/en/annex-17-security",
       "publicationUrl": ""
     },
     "auditor": "zaina",
@@ -76,7 +76,7 @@
         "ar": "Each Contracting State shall ensure that operators or entities as defined in the national civil aviation security programme or other relevant national documentation identify their critical information and communications technology systems and data used for civil aviation purposes and, in accordance with a risk assessment, develop and implement, as appropriate, measures to protect them from unlawful interference."
       },
       "type": "unverified",
-      "url": "",
+      "url": "https://store.icao.int/en/annex-17-security",
       "publicationUrl": ""
     },
     "auditor": "zaina",
@@ -121,7 +121,7 @@
         "ar": "Each Contracting State should ensure that the measures implemented protect, as appropriate, the confidentiality, integrity and availability of the identified critical systems and/or data. The measures should include, inter alia, security by design, supply chain security, network separation, and the protection and/or limitation of any remote access capabilities, as appropriate and in accordance with the risk assessment carried out by its relevant national authorities."
       },
       "type": "unverified",
-      "url": "",
+      "url": "https://store.icao.int/en/annex-17-security",
       "publicationUrl": ""
     },
     "auditor": "zaina",
@@ -166,7 +166,7 @@
         "ar": "Each Contracting State should ensure that the measures implemented protect, as appropriate, the confidentiality, integrity and availability of the identified critical systems and/or data. The measures should include, inter alia, security by design, supply chain security, network separation, and the protection and/or limitation of any remote access capabilities, as appropriate and in accordance with the risk assessment carried out by its relevant national authorities."
       },
       "type": "unverified",
-      "url": "",
+      "url": "https://store.icao.int/en/annex-17-security",
       "publicationUrl": ""
     },
     "auditor": "zaina",
@@ -211,7 +211,7 @@
         "ar": "Identities are proofed and bound to credentials based on the context of interactions"
       },
       "type": "unverified",
-      "url": "",
+      "url": "https://doi.org/10.6028/NIST.CSWP.29",
       "publicationUrl": ""
     },
     "auditor": "zaina",
@@ -256,7 +256,7 @@
         "ar": "Users, services, and hardware are authenticated"
       },
       "type": "unverified",
-      "url": "",
+      "url": "https://doi.org/10.6028/NIST.CSWP.29",
       "publicationUrl": ""
     },
     "auditor": "zaina",
@@ -301,7 +301,7 @@
         "ar": "Users, services, and hardware are authenticated"
       },
       "type": "unverified",
-      "url": "",
+      "url": "https://doi.org/10.6028/NIST.CSWP.29",
       "publicationUrl": ""
     },
     "auditor": "zaina",
@@ -346,7 +346,7 @@
         "ar": "Users, services, and hardware are authenticated"
       },
       "type": "unverified",
-      "url": "",
+      "url": "https://doi.org/10.6028/NIST.CSWP.29",
       "publicationUrl": ""
     },
     "auditor": "zaina",

@@ -6,7 +6,7 @@ const strings = {
   intro:['A simulated cybersecurity assessment of EgyptAir, Egypt’s national airline.','تقييم محاكاة للأمن السيبراني لشركة مصر للطيران، الناقل الوطني المصري.'],
   total:['Total items','إجمالي البنود'], pass:['Control in place','الضابط مطبّق'],
   gap:['Gap found','فجوة قائمة'], open:['Open','مفتوح'], progress:['In progress','قيد التنفيذ'], closed:['Closed','مغلق'], audited:['Audited','تم تدقيقه'],
-  viewSource:['View source','عرض المصدر'],
+  viewSource:['Open source','فتح المصدر'],
   checklist:['Checklist','قائمة التدقيق'], register:['Gap Register','سجل الفجوات'],
   order:['Highest risk first, then shortest deadline.','الأعلى خطورة أولًا، ثم الأقرب موعدًا.'],
   confirmPassTitle:['Confirm: control in place','تأكيد: الضابط قائم'], confirmGapTitle:['Confirm: gap found','تأكيد: فجوة قائمة'],
@@ -147,13 +147,15 @@ function stub(item) {
   const [name, ...rest] = String(localized(ref.name || {})).split(' — ');
   const clause = /^(.*?)\s*\((.*)\)\s*$/.exec(String(ref.clause || ''));
   const number = escape(clause ? clause[1] : ref.clause);
-  return `<button type="button" class="stub" data-action="source" data-id="${escape(item.id)}">
+  const url = webUrl(ref.url), plain = escape(String(localized(ref.excerpt || {})));
+  const open = url ? `<a class="stub" href="${escape(url)}" target="_blank" rel="noopener noreferrer" title="${plain}">` : `<button type="button" class="stub" data-action="source" data-id="${escape(item.id)}" title="${plain}">`;
+  return `${open}
     <span class="stub-label">${t('standard')}</span>
     <span class="stub-name">${name}</span>
     <span class="stub-clause"><bdi>${number}</bdi></span>
     <span class="stub-wording"><bdi>${localized(ref.excerpt)}</bdi></span>
-    <span class="stub-go">${t('viewSource')}<svg viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M2 6h8M6.5 2.5 10 6l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-    <span class="barcode" aria-hidden="true"></span></button>`;
+    <span class="stub-go">${t('viewSource')}<svg viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M3 9 9 3M4 3h5v5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span class="barcode" aria-hidden="true"></span>${url ? '</a>' : '</button>'}`;
 }
 
 // The three audit results sit on the ticket itself; a gap opens its two notes right underneath.
@@ -176,22 +178,23 @@ function sayBubble(item) {
   const who = auditors.find(person => person.key === item.auditor) || auditors[0];
   if (!who) return '';
   return `<div class="say"><div class="mini">${person(who, false, '16 14 108 96')}</div>
-    <p><small>${localized(who.name)} ${t('says')}</small><span class="preserve">${localized(item.example)}</span></p></div>`;
+    <span class="trail" aria-hidden="true"><i></i><i></i></span>
+    <p class="say-text"><small>${localized(who.name)} ${t('says')}</small><span class="preserve">${localized(item.example)}</span></p></div>`;
 }
 
 function card(item, index = 0) {
-  return `<div class="ticket">${sayBubble(item)}<article class="card ${animateEntrance || animateCards ? 'enter' : ''}" data-item="${escape(item.id)}" data-risk="${riskKey(item.risk)}" style="--i:${Math.min(index, 8)}">
+  return `<div class="ticket"><article class="card ${animateEntrance || animateCards ? 'enter' : ''}" data-item="${escape(item.id)}" data-risk="${riskKey(item.risk)}" style="--i:${Math.min(index, 8)}">
     <div class="pass-main">
     <div class="row pass-head"><small class="pass-id">${planeIcon}<bdi>${escape(item.id)}</bdi></small>${status(item)}</div>
     <h4>${localized(item.title)}</h4>
     <p class="question">${localized(item.question)}</p>
     <div class="meta">${riskBadge(item)}${urgencyBadge(item)}${state.auditor ? '' : auditorPill(item)}</div>
-    <details data-record="${escape(item.id)}" ${openedDetails.has(item.id) ? 'open' : ''}><summary>${t('details')}</summary>
-      <section><p class="preserve">${localized(item.why)}</p></section>
-    </details>
-    ${item.comment ? label('comment',`<bdi>${escape(item.comment)}</bdi>`) : ''}
-    ${resultBar(item)}
-    <div class="card-actions">${button('comment','comment',item.id)}</div>
+    <div class="lower"><div class="lower-main">
+      <details data-record="${escape(item.id)}" ${openedDetails.has(item.id) ? 'open' : ''}><summary>${t('details')}</summary>
+        <section><p class="preserve">${localized(item.why)}</p></section>
+      </details>
+      ${resultBar(item)}
+    </div>${sayBubble(item)}</div>
     </div>
     ${stub(item)}
   </article></div>`;
@@ -251,7 +254,7 @@ function countText(n) {
 // Each auditor is drawn from a few traits so the desk character always matches the person selected.
 const looks = {
   youssef:{skin:'#ebc6a2', hair:'#2a1d16', shirt:'#2f6fd0', glasses:'round'},
-  fareed:{skin:'#d3a074', hair:'#1f1712', shirt:'#2a9d8f', glasses:'square'},
+  fareed:{skin:'#dfb48b', hair:'#1f1712', shirt:'#2a9d8f', glasses:'square'},
   zaina:{skin:'#f2d0ae', hair:'#3a2418', shirt:'#e07a5f'},
   jana:{skin:'#ebc6a2', hair:'#2a1d16', shirt:'#6c5aa8', scarf:'#d4789a'}
 };
@@ -280,8 +283,8 @@ function person(auditor, pop, viewBox = '0 0 140 170') {
     ${face}${fringe}
     <g class="eyes" fill="#1b2a3a"><circle cx="62" cy="64" r="2.6"/><circle cx="78" cy="64" r="2.6"/></g>${glasses}
     <path d="M62 76Q70 83 78 76" fill="none" stroke="#7a3b2e" stroke-width="2.2" stroke-linecap="round"/>
-    <g class="tag"><rect x="70" y="104" width="56" height="26" rx="5" fill="#fff" stroke="#c9d9ea"/><rect x="70" y="104" width="56" height="7" rx="3.5" fill="#c8283d"/>
-      <text x="98" y="125" text-anchor="middle" font-size="12" font-weight="800" fill="#0b2a4a">${localized(auditor.name)}</text></g>
+    <g class="tag"><rect x="70" y="116" width="56" height="26" rx="5" fill="#fff" stroke="#c9d9ea"/><rect x="70" y="116" width="56" height="7" rx="3.5" fill="#c8283d"/>
+      <text x="98" y="137" text-anchor="middle" font-size="12" font-weight="800" fill="#0b2a4a">${localized(auditor.name)}</text></g>
   </svg></div>`;
 }
 
@@ -426,23 +429,6 @@ function dialog(title, content) {
   // Opening a form from inside the action plan reuses the dialog that is already open.
   if (!modal.open) modal.showModal();
 }
-function formButtons() {
-  return `<div class="card-actions"><button class="primary" type="submit">${t('save')}</button>${button('close','cancel')}</div>`;
-}
-function field(title, name, value = '', type = 'text', attrs = 'required') {
-  const control = type === 'textarea'
-    ? `<textarea name="${name}" ${attrs}>${escape(value)}</textarea>`
-    : `<input type="${type}" name="${name}" value="${escape(value)}" ${attrs}>`;
-  return `<label class="field">${title}${control}</label>`;
-}
-function onSubmit(handler) {
-  modal.querySelector('form').addEventListener('submit', event => {
-    event.preventDefault();
-    if (handler(new FormData(event.currentTarget),event.currentTarget) === false) return;
-    modal.close();
-    save();
-  });
-}
 
 // Show the quotation source and full publication separately when both are available.
 function showSource(item) {
@@ -486,10 +472,6 @@ document.addEventListener('click', event => {
     case 'goto':
       // Jump to the item from the action plan, clearing filters that could hide it.
       modal.close(); state.auditor = ''; state.selected = []; scrollTarget = id; save(); break;
-    case 'comment':
-      dialog(t('comment'),`<form>${field(t('comment'),'comment',item.comment,'textarea','dir="auto"')}${formButtons()}</form>`);
-      onSubmit(data=>{ item.comment = data.get('comment'); });
-      break;
   }
 });
 document.addEventListener('change',event=>{

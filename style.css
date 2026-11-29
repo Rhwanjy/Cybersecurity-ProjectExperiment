@@ -50,7 +50,7 @@ body {
 main {
   position:relative;
   z-index:1;
-  max-width:1080px;
+  max-width:1180px;
   padding:36px clamp(18px,4vw,64px) 72px;
   margin:auto;
 }
@@ -1412,84 +1412,6 @@ button.res.res-gap[aria-pressed=true] { color:#fff; background:linear-gradient(1
   position:relative;
   margin-bottom:14px;
 }
-.ticket:hover {
-  z-index:6;
-}
-.say {
-  position:absolute;
-  inset-inline-end:28px;
-  inset-block-end:calc(100% - 6px);
-  z-index:7;
-  display:flex;
-  align-items:flex-end;
-  gap:12px;
-  width:min(460px,72%);
-  padding:12px 18px 12px 12px;
-  background:#fff;
-  border:1px solid var(--line);
-  border-radius:20px;
-  box-shadow:var(--shadow-lift);
-  opacity:0;
-  transform:translateY(8px) scale(.96);
-  pointer-events:none;
-  transition:opacity .18s,transform .18s;
-}
-.ticket:hover .say,.ticket:has(:focus-visible) .say {
-  opacity:1;
-  transform:none;
-  transition-delay:.3s;
-}
-.say::after {
-  content:"";
-  position:absolute;
-  inset-inline-start:34px;
-  inset-block-end:-8px;
-  width:14px;
-  height:14px;
-  background:#fff;
-  border-inline-end:1px solid var(--line);
-  border-block-end:1px solid var(--line);
-  transform:rotate(45deg);
-}
-.say .mini {
-  flex:none;
-  width:76px;
-  align-self:center;
-}
-.say .mini svg {
-  overflow:hidden;
-  border-radius:14px;
-  background:#e8f2fd;
-}
-.say .mini .tag {
-  display:none;
-}
-.say .person {
-  width:100%;
-}
-.say .person svg {
-  animation:none;
-  filter:none;
-}
-.say p {
-  display:grid;
-  gap:4px;
-  margin:0;
-  font-size:15px;
-  line-height:1.45;
-}
-.say small {
-  font-size:12px;
-  font-weight:700;
-  letter-spacing:.06em;
-  text-transform:uppercase;
-  color:var(--blue-deep);
-}
-html[lang=ar] .say small {
-  letter-spacing:normal;
-  text-transform:none;
-  font-size:13px;
-}
 .stub-wording {
   display:-webkit-box;
   -webkit-line-clamp:4;
@@ -1504,4 +1426,109 @@ html[lang=ar] .say small {
 .dialog-actions {
   justify-content:flex-end;
   margin-top:16px;
+}
+
+/* Speech bubble lives in the free space beside the controls, so nothing is covered */
+.lower {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(300px,400px);
+  gap:16px;
+  align-items:end;
+}
+.lower-main {
+  display:grid;
+  gap:14px;
+  align-content:end;
+  min-width:0;
+}
+.say {
+  display:flex;
+  align-items:flex-end;
+  gap:4px;
+  opacity:0;
+  transform:translateY(6px) scale(.97);
+  transform-origin:bottom var(--start,left);
+  pointer-events:none;
+  transition:opacity .18s,transform .18s;
+}
+.ticket:hover .say,.ticket:has(:focus-visible) .say {
+  opacity:1;
+  transform:none;
+  transition-delay:.25s;
+}
+.say .mini {
+  flex:none;
+  width:64px;
+}
+.say .mini svg {
+  display:block;
+  width:100%;
+  height:auto;
+  overflow:hidden;
+  border-radius:50%;
+  background:#dcebfb;
+  border:2px solid #fff;
+  box-shadow:0 4px 10px -4px rgba(12,39,68,.4);
+  animation:none;
+  filter:none;
+}
+.say .mini .tag {
+  display:none;
+}
+.say .mini .person {
+  width:100%;
+}
+.trail {
+  position:relative;
+  flex:none;
+  align-self:flex-end;
+  width:34px;
+  height:44px;
+}
+.trail i {
+  position:absolute;
+  background:#fff;
+  border:1px solid var(--line);
+  border-radius:50%;
+  box-shadow:0 2px 5px -2px rgba(12,39,68,.3);
+}
+.trail i:nth-child(1) {
+  inset-inline-start:2px;
+  inset-block-end:4px;
+  width:9px;
+  height:9px;
+}
+.trail i:nth-child(2) {
+  inset-inline-start:11px;
+  inset-block-end:14px;
+  width:15px;
+  height:15px;
+}
+.say-text {
+  flex:1;
+  display:grid;
+  gap:4px;
+  margin:0;
+  padding:12px 18px;
+  font-size:13.5px;
+  line-height:1.45;
+  background:#fff;
+  border:1px solid var(--line);
+  border-radius:26px;
+  box-shadow:var(--shadow);
+}
+.say-text small {
+  font-size:11.5px;
+  font-weight:700;
+  letter-spacing:.06em;
+  text-transform:uppercase;
+  color:var(--blue-deep);
+}
+html[lang=ar] .say-text small {
+  letter-spacing:normal;
+  text-transform:none;
+  font-size:13px;
+}
+a.stub {
+  text-decoration:none;
 }

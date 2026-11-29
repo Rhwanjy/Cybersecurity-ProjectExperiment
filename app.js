@@ -5,13 +5,17 @@ const strings = {
   company:['EgyptAir','مصر للطيران'], subtitle:['Cybersecurity Audit Checklist','قائمة تدقيق الأمن السيبراني'],
   intro:['A simulated cybersecurity assessment of EgyptAir, Egypt’s national airline.','تقييم محاكاة للأمن السيبراني لشركة مصر للطيران، الناقل الوطني المصري.'],
   total:['Total items','إجمالي البنود'], pass:['Control in place','الضابط مطبّق'],
-  gap:['Gap found','فجوة قائمة'], uncertain:['Needs evidence','يحتاج دليلًا'], open:['Open','مفتوح'], progress:['In progress','قيد التنفيذ'], closed:['Closed','مغلق'], audited:['Audited','تم تدقيقه'],
+  gap:['Gap found','فجوة قائمة'], open:['Open','مفتوح'], progress:['In progress','قيد التنفيذ'], closed:['Closed','مغلق'], audited:['Audited','تم تدقيقه'],
   viewSource:['View source','عرض المصدر'],
   checklist:['Checklist','قائمة التدقيق'], register:['Gap Register','سجل الفجوات'],
   order:['Highest risk first, then shortest deadline.','الأعلى خطورة أولًا، ثم الأقرب موعدًا.'],
+  confirmPassTitle:['Confirm: control in place','تأكيد: الضابط قائم'], confirmGapTitle:['Confirm: gap found','تأكيد: فجوة قائمة'],
+  confirmPassAsk:['Are you sure this control is in place?','هل أنت متأكد أن هذا الضابط قائم؟'], confirmGapAsk:['Are you sure this control is lacking?','هل أنت متأكد أن هذا الضابط غير مطبَّق؟'],
+  verifyLabel:['What was verified','ما تم التحقق منه'], remedyLabel:['Remedy if the control is lacking','المعالجة عند غياب الضابط'],
+  confirmPassYes:['Yes, control in place','نعم، الضابط قائم'], confirmGapYes:['Yes, record the gap','نعم، سجّل الفجوة'], says:['says','يقول'],
   noGaps:['No active gaps recorded.','لا توجد فجوات نشطة مسجّلة.'],
   empty:['No checklist items to show.','لا توجد بنود لعرضها.'], 
-  hide:['Hide completed','إخفاء البنود المكتملة'], details:['Interview details','تفاصيل المقابلة'],
+  hide:['Hide completed','إخفاء البنود المكتملة'], details:['Justification','المبرر'],
   example:['Clarification example','مثال توضيحي'], actions:['Action items','الإجراءات المطلوبة'],
   why:['Justification','المبرر'], standard:['Standard & Control','المعيار والضابط'],
   comment:['Comments','التعليقات'], result:['Audit result','نتيجة التدقيق'], goToItem:['Go to item','انتقل إلى البند'],
@@ -95,6 +99,8 @@ async function start() {
       selected: Array.isArray(saved?.selected) ? saved.selected : [],
       auditor: auditors.some(person => person.key === saved?.auditor) ? saved.auditor : '',
       items: baseItems.map(base => ({...base, ...progress[base.id]}))};
+    // The old "needs evidence" result is gone: those items simply return to Open.
+    for (const item of state.items) if (item.outcome !== 'pass' && item.outcome !== 'gap') delete item.outcome;
     render();
   } catch {
     notice.textContent = strings.loadError.join(' / ');
@@ -118,10 +124,10 @@ const button = (action, key, id = '', classes = '') =>
   `<button type="button" data-action="${action}" data-id="${escape(id)}" class="${classes}">${t(key)}</button>`;
 const deadline = days => days === 0 ? t('immediate') : `${days} ${t('days')}`;
 const label = (key, value) => `<section><small>${t(key)}</small><p class="preserve">${value}</p></section>`;
-// Workflow status follows the audit outcome: nothing recorded is Open, a gap or unconfirmed control is
-// In progress, and a control confirmed in place is Closed.
+// Workflow status follows the audit result: nothing recorded is Open, a gap is In progress until it
+// is remediated, and a control confirmed in place is Closed.
 const outcomeClass = outcome => outcome ? `${outcome}-tone` : '';
-const statusOf = item => item.outcome === 'pass' ? 'closed' : item.outcome ? 'progress' : 'open';
+const statusOf = item => item.outcome === 'pass' ? 'closed' : item.outcome === 'gap' ? 'progress' : 'open';
 const status = item => `<span class="pill st-${statusOf(item)} ${item.id === flipId ? 'flip' : ''}"><i></i>${t(statusOf(item))}</span>`;
 const auditorPill = item => {
   const who = auditors.find(person => person.key === item.auditor);
@@ -143,8 +149,9 @@ function stub(item) {
   const number = escape(clause ? clause[1] : ref.clause);
   return `<button type="button" class="stub" data-action="source" data-id="${escape(item.id)}">
     <span class="stub-label">${t('standard')}</span>
-    <span class="stub-name">${name}</span>${rest.length ? `<span class="stub-sub">${rest.join(' — ')}</span>` : ''}
+    <span class="stub-name">${name}</span>
     <span class="stub-clause"><bdi>${number}</bdi></span>
+    <span class="stub-wording"><bdi>${localized(ref.excerpt)}</bdi></span>
     <span class="stub-go">${t('viewSource')}<svg viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M2 6h8M6.5 2.5 10 6l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
     <span class="barcode" aria-hidden="true"></span></button>`;
 }
@@ -152,12 +159,11 @@ function stub(item) {
 // The three audit results sit on the ticket itself; a gap opens its two notes right underneath.
 const resultIcons = {
   pass:'<path d="m4 12 5 5L20 6"/>',
-  gap:'<path d="M12 4 2.5 20h19Z"/><path d="M12 10v4.5M12 17.5v.5"/>',
-  uncertain:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17v.5"/>'
+  gap:'<path d="M12 4 2.5 20h19Z"/><path d="M12 10v4.5M12 17.5v.5"/>'
 };
-const followOf = item => item.follow ?? localized(item.actions);
+const followOf = item => item.follow ?? localized(item.remedy);
 function resultBar(item) {
-  const buttons = ['pass','gap','uncertain'].map(key => `<button type="button" class="res res-${key}" data-action="result" data-id="${escape(item.id)}" data-value="${key}"
+  const buttons = ['pass','gap'].map(key => `<button type="button" class="res res-${key}" data-action="result" data-id="${escape(item.id)}" data-value="${key}"
     aria-pressed="${item.outcome === key}"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${resultIcons[key]}</svg>${t(key)}</button>`).join('');
   const notes = item.outcome === 'gap' ? `<div class="gap-fields">
     <label class="field">${t('gapText')}<textarea rows="2" dir="auto" data-gap="gapText" data-id="${escape(item.id)}" placeholder="${t('gapPlaceholder')}">${escape(item.gapText ?? '')}</textarea></label>
@@ -165,22 +171,40 @@ function resultBar(item) {
   return `<div class="result" role="group" aria-label="${t('result')}"><span class="result-label">${t('result')}</span>${buttons}</div>${notes}`;
 }
 
+// Hovering a ticket makes its auditor speak the clarification example, like a prompt to say aloud.
+function sayBubble(item) {
+  const who = auditors.find(person => person.key === item.auditor) || auditors[0];
+  if (!who) return '';
+  return `<div class="say"><div class="mini">${person(who, false, '16 14 108 96')}</div>
+    <p><small>${localized(who.name)} ${t('says')}</small><span class="preserve">${localized(item.example)}</span></p></div>`;
+}
+
 function card(item, index = 0) {
-  return `<article class="card ${animateEntrance || animateCards ? 'enter' : ''}" data-item="${escape(item.id)}" data-risk="${riskKey(item.risk)}" style="--i:${Math.min(index, 8)}">
+  return `<div class="ticket">${sayBubble(item)}<article class="card ${animateEntrance || animateCards ? 'enter' : ''}" data-item="${escape(item.id)}" data-risk="${riskKey(item.risk)}" style="--i:${Math.min(index, 8)}">
     <div class="pass-main">
     <div class="row pass-head"><small class="pass-id">${planeIcon}<bdi>${escape(item.id)}</bdi></small>${status(item)}</div>
     <h4>${localized(item.title)}</h4>
     <p class="question">${localized(item.question)}</p>
     <div class="meta">${riskBadge(item)}${urgencyBadge(item)}${state.auditor ? '' : auditorPill(item)}</div>
     <details data-record="${escape(item.id)}" ${openedDetails.has(item.id) ? 'open' : ''}><summary>${t('details')}</summary>
-      ${label('example',localized(item.example))}${label('actions',localized(item.actions))}${label('why',localized(item.why))}
+      <section><p class="preserve">${localized(item.why)}</p></section>
     </details>
     ${item.comment ? label('comment',`<bdi>${escape(item.comment)}</bdi>`) : ''}
     ${resultBar(item)}
     <div class="card-actions">${button('comment','comment',item.id)}</div>
     </div>
     ${stub(item)}
-  </article>`;
+  </article></div>`;
+}
+
+// Choosing a result asks for confirmation and shows the sheet's action items for that choice.
+function confirmResult(item, value) {
+  const pass = value === 'pass';
+  dialog(t(pass ? 'confirmPassTitle' : 'confirmGapTitle'), `<div class="dialog-content"><h3>${localized(item.title)}</h3>
+    <p><strong>${t(pass ? 'confirmPassAsk' : 'confirmGapAsk')}</strong></p>
+    <section><small>${t(pass ? 'verifyLabel' : 'remedyLabel')}</small><p class="preserve">${localized(pass ? item.verify : item.remedy)}</p></section>
+    <div class="row dialog-actions">${button('close','cancel')}<button type="button" class="primary" data-action="confirm" data-id="${escape(item.id)}" data-value="${value}">${t(pass ? 'confirmPassYes' : 'confirmGapYes')}</button></div></div>`);
+  modal.querySelector('[data-action="confirm"]').focus();
 }
 
 // Numeric deadlines and risk enums make sorting independent of display language.
@@ -227,11 +251,11 @@ function countText(n) {
 // Each auditor is drawn from a few traits so the desk character always matches the person selected.
 const looks = {
   youssef:{skin:'#ebc6a2', hair:'#2a1d16', shirt:'#2f6fd0', glasses:'round'},
-  fareed:{skin:'#c28a5c', hair:'#1f1712', shirt:'#2a9d8f', glasses:'square'},
+  fareed:{skin:'#d3a074', hair:'#1f1712', shirt:'#2a9d8f', glasses:'square'},
   zaina:{skin:'#f2d0ae', hair:'#3a2418', shirt:'#e07a5f'},
-  jana:{skin:'#d9a577', hair:'#2a1d16', shirt:'#6c5aa8', scarf:'#d4789a'}
+  jana:{skin:'#ebc6a2', hair:'#2a1d16', shirt:'#6c5aa8', scarf:'#d4789a'}
 };
-function person(auditor, pop) {
+function person(auditor, pop, viewBox = '0 0 140 170') {
   const look = looks[auditor.key] || looks.youssef;
   const female = auditor.gender === 'female', hijab = auditor.hijab;
   const face = `<ellipse cx="70" cy="62" rx="${hijab ? 18 : 24}" ry="${hijab ? 22 : 28}" fill="${look.skin}"/>`;
@@ -248,7 +272,7 @@ function person(auditor, pop) {
     square:'<rect x="52" y="56" width="17" height="13" rx="3"/><rect x="71" y="56" width="17" height="13" rx="3"/><path d="M69 62h2"/>'
   };
   const glasses = look.glasses ? `<g fill="none" stroke="#1f2937" stroke-width="2">${frames[look.glasses]}</g>` : '';
-  return `<div class="person ${pop ? 'pop' : ''}"><svg viewBox="0 0 140 170" focusable="false">
+  return `<div class="person ${pop ? 'pop' : ''}"><svg viewBox="${viewBox}" focusable="false">
     ${hijab ? '' : hair}
     <path d="M12 170C12 124 38 102 70 102C102 102 128 124 128 170Z" fill="${look.shirt}"/>
     ${scarf}${neck}
@@ -256,8 +280,8 @@ function person(auditor, pop) {
     ${face}${fringe}
     <g class="eyes" fill="#1b2a3a"><circle cx="62" cy="64" r="2.6"/><circle cx="78" cy="64" r="2.6"/></g>${glasses}
     <path d="M62 76Q70 83 78 76" fill="none" stroke="#7a3b2e" stroke-width="2.2" stroke-linecap="round"/>
-    <g class="tag"><rect x="70" y="124" width="56" height="26" rx="5" fill="#fff" stroke="#c9d9ea"/><rect x="70" y="124" width="56" height="7" rx="3.5" fill="#c8283d"/>
-      <text x="98" y="145" text-anchor="middle" font-size="12" font-weight="800" fill="#0b2a4a">${localized(auditor.name)}</text></g>
+    <g class="tag"><rect x="70" y="104" width="56" height="26" rx="5" fill="#fff" stroke="#c9d9ea"/><rect x="70" y="104" width="56" height="7" rx="3.5" fill="#c8283d"/>
+      <text x="98" y="125" text-anchor="middle" font-size="12" font-weight="800" fill="#0b2a4a">${localized(auditor.name)}</text></g>
   </svg></div>`;
 }
 
@@ -333,11 +357,10 @@ function render() {
   const counts = {};
   for (const item of state.items) counts[item.auditor] = (counts[item.auditor] || 0) + 1;
   // The runway fills for any recorded result, since each one means the item has been audited.
-  const audited = items.filter(item => item.outcome).length;
+  const audited = items.filter(item => statusOf(item) !== 'open').length;
   // Numeric deadlines and risk enums make sorting independent of display language.
-  const gaps = gapList(items), teamGaps = gapList(state.items);
-  const metrics = [['total',items.length],['pass',items.filter(i=>i.outcome==='pass').length],
-    ['gap',gaps.length],['uncertain',items.filter(i=>i.outcome==='uncertain').length]];
+  const teamGaps = gapList(state.items);
+  const metrics = ['total','open','progress','closed'].map(key => [key, key === 'total' ? items.length : items.filter(item => statusOf(item) === key).length]);
   document.querySelector('#summary').innerHTML = `${deskScene(counts)}<div class="metrics">
     ${metrics.map(([key,count])=>`<div class="metric ${outcomeClass(key)}"><span>${t(key)}</span><strong data-count="${count}">${count}</strong></div>`).join('')}
     </div><div class="progress"><span>${t('audited')} <bdi>${audited} / ${items.length}</bdi></span>
@@ -447,11 +470,17 @@ document.addEventListener('click', event => {
     case 'plan': showPlan(); break;
     case 'close': modal.close(); break;
     case 'source': showSource(item); break;
-    case 'result': {
+    case 'result':
+      if (item.outcome === control.dataset.value) {
+        // Clicking the active result undoes it without a prompt.
+        item.outcome = undefined; flipId = item.id;
+        refocus = `button[data-action="result"][data-id="${id}"][data-value="${control.dataset.value}"]`; save();
+      } else confirmResult(item, control.dataset.value);
+      break;
+    case 'confirm': {
       const value = control.dataset.value;
-      item.outcome = item.outcome === value ? undefined : value;
-      flipId = item.id;
-      refocus = item.outcome === 'gap' ? `textarea[data-gap="gapText"][data-id="${id}"]` : `button[data-action="result"][data-id="${id}"][data-value="${value}"]`;
+      modal.close(); item.outcome = value; flipId = item.id;
+      refocus = value === 'gap' ? `textarea[data-gap="gapText"][data-id="${id}"]` : `button[data-action="result"][data-id="${id}"][data-value="${value}"]`;
       save(); break;
     }
     case 'goto':

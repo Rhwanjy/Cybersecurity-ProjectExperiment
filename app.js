@@ -12,7 +12,7 @@ const strings = {
   confirmPassTitle:['Confirm: control in place','تأكيد: الضابط قائم'], confirmGapTitle:['Confirm: gap found','تأكيد: فجوة قائمة'],
   confirmPassAsk:['Are you sure this control is in place?','هل أنت متأكد أن هذا الضابط قائم؟'], confirmGapAsk:['Are you sure this control is lacking?','هل أنت متأكد أن هذا الضابط غير مطبَّق؟'],
   verifyLabel:['What was verified','ما تم التحقق منه'], remedyLabel:['Remedy if the control is lacking','المعالجة عند غياب الضابط'],
-  confirmPassYes:['Yes, control in place','نعم، الضابط قائم'], confirmGapYes:['Yes, record the gap','نعم، سجّل الفجوة'], says:['says','يقول'],
+  confirmPassYes:['Yes, control in place','نعم، الضابط قائم'], confirmGapYes:['Yes, record the gap','نعم، سجّل الفجوة'], says:['says','يقول'], clarify:['Should I clarify?','هل أوضّح؟'], hideClarify:['Got it','فهمت'], preflight:['Pre-flight check','فحص ما قبل الإقلاع'], passLamp:['Control verified','الضابط مُتحقَّق منه'], gapLamp:['Gap flagged','تم رصد فجوة'], checkLine:['Check','الفحص'], fixLine:['Fix','المعالجة'],
   noGaps:['No active gaps recorded.','لا توجد فجوات نشطة مسجّلة.'],
   empty:['No checklist items to show.','لا توجد بنود لعرضها.'], 
   hide:['Hide completed','إخفاء البنود المكتملة'], details:['Justification','المبرر'],
@@ -170,16 +170,20 @@ function resultBar(item) {
   const notes = item.outcome === 'gap' ? `<div class="gap-fields">
     <label class="field">${t('gapText')}<textarea rows="2" dir="auto" data-gap="gapText" data-id="${escape(item.id)}" placeholder="${t('gapPlaceholder')}">${escape(item.gapText ?? '')}</textarea></label>
     <label class="field">${t('follow')}<textarea rows="2" dir="auto" data-gap="follow" data-id="${escape(item.id)}">${escape(followOf(item))}</textarea></label></div>` : '';
-  return `<div class="result" role="group" aria-label="${t('result')}"><span class="result-label">${t('result')}</span>${buttons}</div>${notes}`;
+  return `<div class="result" role="group" aria-label="${t('result')}"><span class="result-label">${t('result')}:</span>${buttons}</div>${notes}`;
 }
 
-// Hovering a ticket makes its auditor speak the clarification example, like a prompt to say aloud.
+// The auditor offers to clarify; pressing the avatar or the small bubble opens the full example.
+let openSay = new Set();
 function sayBubble(item) {
   const who = auditors.find(person => person.key === item.auditor) || auditors[0];
   if (!who) return '';
-  return `<div class="say"><div class="mini">${person(who, false, '16 14 108 96')}</div>
+  const open = openSay.has(item.id);
+  return `<div class="say ${open ? 'open' : ''}"><button type="button" class="mini" data-action="say" data-id="${escape(item.id)}" aria-expanded="${open}" aria-label="${t('clarify')}">${person(who, false, '16 14 108 96')}</button>
     <span class="trail" aria-hidden="true"><i></i><i></i></span>
-    <p class="say-text"><small>${localized(who.name)} ${t('says')}</small><span class="preserve">${localized(item.example)}</span></p></div>`;
+    <button type="button" class="say-text ask" data-action="say" data-id="${escape(item.id)}" aria-expanded="${open}">${t('clarify')}</button>
+    <div class="say-text full"><small>${localized(who.name)} ${t('says')}</small><span class="preserve">${localized(item.example)}</span>
+      <button type="button" class="say-close" data-action="say" data-id="${escape(item.id)}">${t('hideClarify')}</button></div></div>`;
 }
 
 function card(item, index = 0) {
@@ -201,12 +205,18 @@ function card(item, index = 0) {
 }
 
 // Choosing a result asks for confirmation and shows the sheet's action items for that choice.
+// Sheet text becomes numbered check lines so the dialog reads like a cockpit checklist.
+const toLines = text => String(text || '').split(/\n+|(?<=[.;؛۔])\s+(?=[A-Z\u0600-\u06FF])/).map(line => line.trim()).filter(Boolean);
 function confirmResult(item, value) {
   const pass = value === 'pass';
-  dialog(t(pass ? 'confirmPassTitle' : 'confirmGapTitle'), `<div class="dialog-content"><h3>${localized(item.title)}</h3>
-    <p><strong>${t(pass ? 'confirmPassAsk' : 'confirmGapAsk')}</strong></p>
-    <section><small>${t(pass ? 'verifyLabel' : 'remedyLabel')}</small><p class="preserve">${localized(pass ? item.verify : item.remedy)}</p></section>
-    <div class="row dialog-actions">${button('close','cancel')}<button type="button" class="primary" data-action="confirm" data-id="${escape(item.id)}" data-value="${value}">${t(pass ? 'confirmPassYes' : 'confirmGapYes')}</button></div></div>`);
+  const lines = toLines(localized(pass ? item.verify : item.remedy)).map((line, index) =>
+    `<li><span class="bay">${String(index + 1).padStart(2, '0')}</span><span class="preserve">${escape(line)}</span></li>`).join('');
+  dialog(t('preflight'), `<div class="dialog-content confirm">
+    <div class="panel-top"><span class="lamp" aria-hidden="true"></span><span class="lamp-text">${t(pass ? 'passLamp' : 'gapLamp')}</span><span class="panel-id"><bdi>${escape(item.id)}</bdi></span></div>
+    <h3>${localized(item.title)}</h3>
+    <p class="ask-line"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${resultIcons[value]}</svg><strong>${t(pass ? 'confirmPassAsk' : 'confirmGapAsk')}</strong></p>
+    <section class="checks"><small>${t(pass ? 'verifyLabel' : 'remedyLabel')}</small><ol>${lines}</ol></section>
+    <div class="row dialog-actions">${button('close','cancel')}<button type="button" class="confirm-yes" data-action="confirm" data-id="${escape(item.id)}" data-value="${value}">${t(pass ? 'confirmPassYes' : 'confirmGapYes')}</button></div></div>`, value);
   modal.querySelector('[data-action="confirm"]').focus();
 }
 
@@ -424,7 +434,8 @@ reducedMotion.addEventListener?.('change', syncFlight);
 syncFlight();
 
 // Native dialog supplies modal focus handling and Escape-to-close.
-function dialog(title, content) {
+function dialog(title, content, kind = '') {
+  modal.dataset.kind = kind;
   modal.innerHTML = `<div class="row"><h2 id="dialog-title">${title}</h2>${button('close','close')}</div>${content}`;
   // Opening a form from inside the action plan reuses the dialog that is already open.
   if (!modal.open) modal.showModal();
@@ -455,6 +466,14 @@ document.addEventListener('click', event => {
     case 'auditor': state.auditor = id; animateCards = true; refocus = `button[data-action="auditor"][data-id="${id}"]`; save(); break;
     case 'plan': showPlan(); break;
     case 'close': modal.close(); break;
+    case 'say': {
+      const wrap = control.closest('.say');
+      const nowOpen = !wrap.classList.contains('open');
+      wrap.classList.toggle('open', nowOpen);
+      wrap.querySelectorAll('[aria-expanded]').forEach(node => node.setAttribute('aria-expanded', nowOpen));
+      nowOpen ? openSay.add(id) : openSay.delete(id);
+      break;
+    }
     case 'source': showSource(item); break;
     case 'result':
       if (item.outcome === control.dataset.value) {

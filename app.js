@@ -5,7 +5,7 @@ const strings = {
   company:['EgyptAir','مصر للطيران'], subtitle:['Cybersecurity Audit Checklist','قائمة تدقيق الأمن السيبراني'],
   intro:['A simulated cybersecurity assessment of EgyptAir, Egypt’s national airline.','تقييم محاكاة للأمن السيبراني لشركة مصر للطيران، الناقل الوطني المصري.'],
   total:['Total items','إجمالي البنود'], pass:['Control in place','الضابط مطبّق'],
-  gap:['Gap found','فجوة قائمة'], open:['Open','مفتوح'], progress:['In progress','قيد التنفيذ'], closed:['Closed','مغلق'], audited:['Audited','تم تدقيقه'],
+  gap:['Gap found','فجوة قائمة'], open:['Open','مفتوح'], progress:['Gap found','فجوة قائمة'], closed:['Control in place','الضابط مطبّق'], audited:['Audited','تم تدقيقه'],
   viewSource:['Open source','فتح المصدر'],
   checklist:['Checklist','قائمة التدقيق'], register:['Gap Register','سجل الفجوات'],
   order:['Highest risk first, then shortest deadline.','الأعلى خطورة أولًا، ثم الأقرب موعدًا.'],
@@ -44,6 +44,7 @@ const strings = {
   moreInfo:['Extra information','معلومات إضافية'],
   infoTitle:['Extra information','معلومات إضافية'],
   infoIntro:['Every domain, standard and control used by this checklist, with its definition and exact wording.','كل المجالات والمعايير والضوابط المستخدمة في هذه القائمة، مع تعريفها وصياغتها الحرفية.'],
+  baggageTitle:['Baggage claim','استلام الأمتعة'], baggageSub:['Unpacking this ticket: its domain and its standard.','نفتح حقيبة هذا البند: مجاله ومعياره.'],
   fullRef:['Open full reference','فتح المرجع الكامل'], definition:['Definition','التعريف'], standardCol:['Standard','المعيار'], controlCol:['Control','الضابط'],
   infoDomains:['Domains','المجالات'], infoStandards:['Standards and controls','المعايير والضوابط'],
   wording:['Exact wording','الصياغة الحرفية'], usedBy:['Used by items','البنود التي تستخدمه'], openSource:['Open source','فتح المصدر'],
@@ -472,18 +473,17 @@ function infoPage() {
       const using = users.filter(item => item.standard.clause === clause);
       const ref = using[0].standard, url = webUrl(ref.url);
       const hit = highlight?.std === nameEn && highlight?.clause === clause;
-      const doms = [...new Set(using.map(item => domainKeyOf(item)))].map(key => localized((known.find(d => d.key === key) || otherDomain()).name)).join('، ').replace(/، /g, state.lang === 'ar' ? '، ' : ', ');
       const first = index === 0 ? `<td class="std" rowspan="${clauses.length}"><strong>${localized(info.name)}</strong>${info.description ? `<p>${localized(info.description)}</p>` : ''}${link ? `<a href="${escape(link)}" target="_blank" rel="noopener noreferrer">${t('openSource')}</a>` : ''}</td>` : '';
       return `<tr class="ctl ${hit ? 'hl' : ''}">${first}<td><span class="stub-clause"><bdi>${escape(clause)}</bdi></span>${ref.summary ? `<span class="tag">${localized(ref.summary)}</span>` : ''}</td>
         <td><blockquote class="preserve"><bdi>${localized(ref.excerpt)}</bdi></blockquote><span class="tag">${t(ref.type)}</span>${url ? `<a href="${escape(url)}" target="_blank" rel="noopener noreferrer">${t('openSource')}</a>` : ''}</td>
-        <td>${doms}</td><td class="ids"><div>${chips(using)}</div></td></tr>`;
+        <td class="ids"><div>${chips(using)}</div></td></tr>`;
     }).join('');
   }).join('');
   return `<h2 class="section-title">${t('infoTitle')}</h2><p class="muted info-intro">${t('infoIntro')}</p>
     <h3 class="table-title">${t('infoDomains')}</h3>
     <div class="table-wrap"><table class="info-table"><thead><tr><th>${t('domain')}</th><th>${t('definition')}</th><th>${t('usedBy')}</th></tr></thead><tbody>${domainRows}</tbody></table></div>
     <h3 class="table-title">${t('infoStandards')}</h3>
-    <div class="table-wrap"><table class="info-table"><thead><tr><th>${t('standardCol')}</th><th>${t('controlCol')}</th><th>${t('wording')}</th><th>${t('domain')}</th><th>${t('usedBy')}</th></tr></thead><tbody>${standardRows}</tbody></table></div>`;
+    <div class="table-wrap"><table class="info-table"><thead><tr><th>${t('standardCol')}</th><th>${t('controlCol')}</th><th>${t('wording')}</th><th>${t('usedBy')}</th></tr></thead><tbody>${standardRows}</tbody></table></div>`;
 }
 
 // The ticket's Extra information button opens a pop-up with the item's domain and its standard and control side by side.
@@ -491,14 +491,19 @@ function showInfo(item) {
   const domain = domains.find(d => d.key === item.domainKey) || otherDomain();
   const ref = item.standard, std = standards.find(entry => entry.key === ref.name.en);
   const url = webUrl(ref.url);
-  dialog(t('infoTitle'), `<div class="dialog-content info-pop">
-    <section class="pop-card"><small>${t('domain')}</small><div class="dname"><span class="gate" aria-hidden="true">${domainIcon(domain.key)}</span><h3>${localized(domain.name)}</h3></div>
+  const bag = (kind, color) => kind === 'open'
+    ? `<svg viewBox="0 0 60 48" aria-hidden="true"><path d="M9 24 14 6h32l5 18Z" fill="${color}" opacity=".75"/><rect x="6" y="24" width="48" height="20" rx="5" fill="${color}"/><path d="M16 30h28M16 36h20" stroke="#fff" stroke-opacity=".8" stroke-width="2.5" stroke-linecap="round"/></svg>`
+    : `<svg viewBox="0 0 60 48" aria-hidden="true"><path d="M22 16v-5a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v5" fill="none" stroke="#0b2a4a" stroke-width="3"/><rect x="6" y="16" width="48" height="28" rx="6" fill="${color}"/><rect x="26" y="26" width="8" height="7" rx="1.5" fill="#ffd36b"/><path d="M6 30h48" stroke="#0b2a4a" stroke-opacity=".25" stroke-width="2"/></svg>`;
+  const belt = [['closed','#c8283d'],['open','#2f6fd0'],['closed','#2a9d8f'],['open','#e07a5f'],['closed','#6c5aa8']].map(([k, c]) => bag(k, c)).join('');
+  dialog(t('baggageTitle'), `<p class="muted baggage-sub">${t('baggageSub')}</p><div class="dialog-content info-pop">
+    <section class="pop-card bag-closed"><small>${t('domain')}</small><div class="dname"><span class="gate" aria-hidden="true">${domainIcon(domain.key)}</span><h3>${localized(domain.name)}</h3></div>
       ${domain.description ? `<p>${localized(domain.description)}</p>` : ''}</section>
-    <section class="pop-card"><small>${t('standard')}</small><h3>${localized(ref.name)}</h3>
+    <section class="pop-card bag-open"><small>${t('standard')}</small><h3>${localized(ref.name)}</h3>
       ${std?.description ? `<p>${localized(std.description)}</p>` : ''}
       <span class="stub-clause"><bdi>${escape(ref.clause)}</bdi></span>
       <small>${t('wording')} · ${t(ref.type)}</small><blockquote class="preserve"><bdi>${localized(ref.excerpt)}</bdi></blockquote>
       ${url ? `<a href="${escape(url)}" target="_blank" rel="noopener noreferrer">${t('openSource')}</a>` : ''}</section></div>
+    <div class="belt" dir="ltr" aria-hidden="true"><div class="belt-track">${belt}${belt}</div></div>
     <div class="row dialog-actions"><button type="button" data-action="fullinfo" data-id="${escape(item.id)}">${t('fullRef')}</button></div>`);
 }
 
@@ -562,6 +567,13 @@ function dialog(title, content, kind = '') {
   // Opening a form from inside the action plan reuses the dialog that is already open.
   if (!modal.open) modal.showModal();
 }
+
+// Clicking the dimmed background closes any pop-up.
+modal.addEventListener('click', event => {
+  if (event.target !== modal) return;
+  const box = modal.getBoundingClientRect();
+  if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) modal.close();
+});
 
 // Delegate actions because cards are replaced after every saved state change.
 document.addEventListener('click', event => {

@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#bcd8f2">
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
   <title>EgyptAir | Cybersecurity Audit Checklist</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -51,8 +52,13 @@
     </svg>
   </div>
 
+  <!-- Night sky for the Extra information page: fades in over the daytime scene. -->
+  <div class="night" aria-hidden="true"><span class="stars"></span><span class="stars s2"></span><span class="moon"></span></div>
+
   <!-- The big airliner cruises diagonally across the whole screen, behind the content and clear of the globe. -->
-  <div class="jet" aria-hidden="true"><svg viewBox="0 0 64 64" focusable="false"><use href="#plane"/></svg></div>
+  <div class="jet" aria-hidden="true"><svg viewBox="0 0 64 64" focusable="false"><use href="#plane"/></svg>
+    <!-- Real-life lights: red port wingtip, green starboard wingtip, red beacon on the fuselage, white tail strobe. -->
+    <i class="nav port"></i><i class="nav star"></i><i class="beacon"></i><i class="strobe"></i></div>
 
   <!-- Static shell keeps landmarks and navigation accessible before data loads. -->
   <main>

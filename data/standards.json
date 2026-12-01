@@ -1,0 +1,62 @@
+[
+  {
+    "key": "ICAO Annex 17",
+    "name": {
+      "en": "ICAO Annex 17",
+      "ar": "ملحق الإيكاو 17"
+    },
+    "description": {
+      "en": "International standards and recommended practices from the International Civil Aviation Organization for protecting civil aviation against unlawful interference. Section 4.9 covers the cybersecurity of critical aviation systems and data.",
+      "ar": "معايير وممارسات موصى بها دولية صادرة عن منظمة الطيران المدني الدولي (الإيكاو) لحماية الطيران المدني من التدخل غير المشروع. ويتناول البند 4.9 الأمن السيبراني لأنظمة الطيران الحرجة وبياناتها."
+    },
+    "url": "https://www.icao.int/aviation-security-policy-section/Annex17"
+  },
+  {
+    "key": "NIST CSF 2.0",
+    "name": {
+      "en": "NIST CSF 2.0",
+      "ar": "إطار الأمن السيبراني من NIST (الإصدار 2.0)"
+    },
+    "description": {
+      "en": "A voluntary framework from the US National Institute of Standards and Technology that describes cybersecurity outcomes in six functions: Govern, Identify, Protect, Detect, Respond, and Recover.",
+      "ar": "إطار طوعي من المعهد الوطني الأمريكي للمعايير والتقنية يصف نتائج الأمن السيبراني في ست وظائف: الحوكمة والتعرّف والحماية والكشف والاستجابة والتعافي."
+    },
+    "url": "https://doi.org/10.6028/NIST.CSWP.29"
+  },
+  {
+    "key": "ISO/IEC 27002:2022",
+    "name": {
+      "en": "ISO/IEC 27002:2022",
+      "ar": "ISO/IEC 27002:2022"
+    },
+    "description": {
+      "en": "An international code of practice with 93 information security controls in four themes (organizational, people, physical, technological). It is the guidance that accompanies the certifiable ISO/IEC 27001. The full text is paywalled, so the wording shown here was confirmed from public control summaries.",
+      "ar": "مدوّنة ممارسات دولية تضم 93 ضابطًا لأمن المعلومات في أربعة محاور (تنظيمية وبشرية ومادية وتقنية)، وهي الإرشاد المرافق للمعيار ISO/IEC 27001 القابل للاعتماد. النص الكامل مدفوع، لذا تم التأكد من الصياغة المعروضة هنا من ملخصات عامة للضوابط."
+    },
+    "url": ""
+  },
+  {
+    "key": "FAA AC 43-216",
+    "name": {
+      "en": "FAA AC 43-216",
+      "ar": "FAA AC 43-216"
+    },
+    "description": {
+      "en": "A US Federal Aviation Administration advisory circular (December 20, 2017) titled Software Management During Aircraft Maintenance. It gives guidance, not regulation, including how portable devices that load aircraft software should be controlled.",
+      "ar": "نشرة استشارية صادرة عن إدارة الطيران الفيدرالية الأمريكية (20 ديسمبر 2017) بعنوان إدارة البرمجيات أثناء صيانة الطائرات. تقدّم إرشادات لا لوائح، ومنها كيفية ضبط الأجهزة المحمولة التي تحمّل برمجيات الطائرة."
+    },
+    "url": "https://www.faa.gov/documentLibrary/media/Advisory_Circular/AC_43-216.pdf"
+  },
+  {
+    "key": "PCI DSS v4.0.1",
+    "name": {
+      "en": "PCI DSS v4.0.1",
+      "ar": "PCI DSS v4.0.1"
+    },
+    "description": {
+      "en": "The Payment Card Industry Data Security Standard: technical and operational requirements for every organization that stores, processes, or transmits payment card data. It is set by the card brands, not by law.",
+      "ar": "معيار أمن بيانات صناعة بطاقات الدفع: متطلبات تقنية وتشغيلية لكل جهة تخزّن بيانات بطاقات الدفع أو تعالجها أو تنقلها. تضعه شبكات البطاقات وليس القانون."
+    },
+    "url": "https://www.pcisecuritystandards.org/document_library?category=pcidss"
+  }
+]

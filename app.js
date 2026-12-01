@@ -37,7 +37,17 @@ const strings = {
   auditorTag:['Auditor','المدقق'], noAuditorItems:['No items are assigned to this auditor yet.','لا توجد بنود مُسندة لهذا المدقق بعد.'],
   other:['Other','أخرى'],
   noMatch:['No items in the selected domains match the current view.','لا توجد بنود مطابقة في المجالات المحددة.'],
-  plan:['Action plan','خطة العمل']
+  plan:['Action plan','خطة العمل'],
+  secondary:['Wording confirmed from public summaries','صياغة مؤكدة من ملخصات عامة'],
+  tabChecklist:['Checklist','قائمة التدقيق'], tabInfo:['Extra information','معلومات إضافية'],
+  moreInfo:['Extra information','معلومات إضافية'],
+  infoTitle:['Extra information','معلومات إضافية'],
+  infoIntro:['Every domain, standard and control used by this checklist, with its definition and exact wording.','كل المجالات والمعايير والضوابط المستخدمة في هذه القائمة، مع تعريفها وصياغتها الحرفية.'],
+  infoDomains:['Domains','المجالات'], infoStandards:['Standards and controls','المعايير والضوابط'],
+  wording:['Exact wording','الصياغة الحرفية'], usedBy:['Used by items','البنود التي تستخدمه'], openSource:['Open source','فتح المصدر'],
+  sortBy:['Sort by priority','الترتيب حسب الأولوية'], sortDefault:['By domain','حسب المجال'], sortDesc:['Highest priority first','الأعلى أولوية أولًا'], sortAsc:['Lowest priority first','الأقل أولوية أولًا'],
+  questionsLabel:['Questions to ask','أسئلة للطرح'], evidenceLabel:['Evidence to request (tick when seen)','الأدلة المطلوب طلبها (علّم عند الاطلاع)'], skip:['Skip','تخطَّ'],
+  splashLine:['Boarding the audit…','جارٍ الصعود إلى رحلة التدقيق…']
 };
 const storageKey = 'egyptair-audit-v2';
 const modal = document.querySelector('#modal');
@@ -53,6 +63,7 @@ let flipId = null;
 // Domain definitions load from data/domains.json on every visit; items reference them by key.
 let domains = [];
 let auditors = [];
+let standards = [];
 // Filtering replays only the card entrance, not the counters or the runway.
 let animateCards = false;
 // The domain menu stays open across rerenders so several domains can be ticked in a row.
@@ -60,6 +71,10 @@ let filterOpen = false;
 let scrollTarget = '';
 // Rerendering replaces every button, so remember which control to refocus afterward.
 let refocus = '';
+// The page the visitor is on: the checklist or the Extra information reference. Navigation follows the URL hash.
+let view = location.hash === '#info' ? 'info' : 'checklist';
+let highlight = null;
+let highlightScroll = false;
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
 // Escape all user-entered text before inserting markup. Restrict references to web URLs.
@@ -77,7 +92,7 @@ function webUrl(value) {
 
 // The checklist always loads from data/, so updating the JSON updates every visitor. Each browser
 // stores only its own progress: outcomes, gaps, comments, and the interface choices.
-const progressKeys = ['outcome','gapText','follow','comment','risk','days'];
+const progressKeys = ['outcome','gapText','follow','comment','risk','days','evidenceDone'];
 let baseItems = [];
 const pickProgress = (item, base) => Object.fromEntries(progressKeys
   .filter(key => item[key] !== undefined && !(base && item[key] === base[key]))
@@ -87,8 +102,9 @@ async function start() {
   try {
     let saved = null;
     try { saved = JSON.parse(localStorage.getItem(storageKey)); } catch { storageFailed = true; }
-    const [domainResponse, itemResponse, auditorResponse] = await Promise.all([fetch('./data/domains.json'), fetch('./data/checklist.json'), fetch('./data/auditors.json')]);
-    if (!domainResponse.ok || !itemResponse.ok || !auditorResponse.ok) throw new Error('Checklist fetch failed');
+    const [domainResponse, itemResponse, auditorResponse, standardResponse] = await Promise.all([fetch('./data/domains.json'), fetch('./data/checklist.json'), fetch('./data/auditors.json'), fetch('./data/standards.json')]);
+    if (!domainResponse.ok || !itemResponse.ok || !auditorResponse.ok || !standardResponse.ok) throw new Error('Checklist fetch failed');
+    standards = await standardResponse.json();
     domains = await domainResponse.json();
     auditors = await auditorResponse.json();
     baseItems = await itemResponse.json();
@@ -98,10 +114,12 @@ async function start() {
     state = {lang: saved?.lang === 'ar' ? 'ar' : 'en', hide: !!saved?.hide,
       selected: Array.isArray(saved?.selected) ? saved.selected : [],
       auditor: auditors.some(person => person.key === saved?.auditor) ? saved.auditor : '',
+      sort: ['asc','desc'].includes(saved?.sort) ? saved.sort : '',
       items: baseItems.map(base => ({...base, ...progress[base.id]}))};
     // The old "needs evidence" result is gone: those items simply return to Open.
     for (const item of state.items) if (item.outcome !== 'pass' && item.outcome !== 'gap') delete item.outcome;
     render();
+    showSplash();
   } catch {
     notice.textContent = strings.loadError.join(' / ');
     notice.hidden = false;
@@ -110,9 +128,9 @@ async function start() {
 
 // A single save operation keeps checklist, summary, and register in sync.
 function persist() {
-  const {lang, hide, selected, auditor} = state;
+  const {lang, hide, selected, auditor, sort} = state;
   const progress = Object.fromEntries(state.items.map(item => [item.id, pickProgress(item, baseItems.find(base => base.id === item.id))]));
-  try { localStorage.setItem(storageKey, JSON.stringify({lang, hide, selected, auditor, progress})); }
+  try { localStorage.setItem(storageKey, JSON.stringify({lang, hide, selected, auditor, sort, progress})); }
   catch { storageFailed = true; }
 }
 function save() {
@@ -133,7 +151,7 @@ const auditorPill = item => {
   const who = auditors.find(person => person.key === item.auditor);
   return who ? `<span class="pill who">${t('auditorTag')} · ${localized(who.name)}</span>` : '';
 };
-// Colors follow heat: red is hottest, then orange, then calmer blues and grays.
+// Colors follow heat: red for Immediate and Critical, yellow for High, calmer blue for the rest.
 const urgencyLevel = days => days === 0 ? 'now' : days <= 14 ? 'soon' : days <= 90 ? 'mid' : 'later';
 const badge = (key, value, level) => `<span class="pill lv-${level}"><i></i>${t(key)} · ${value}</span>`;
 const riskBadge = item => badge('risk', t(item.risk), riskKey(item.risk));
@@ -141,21 +159,18 @@ const urgencyBadge = item => badge('urgency', deadline(item.days), urgencyLevel(
 const planeIcon = '<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false"><use href="#plane"/></svg>';
 const riskKey = risk => rank[risk] ? risk : 'medium';
 
-// The standard and control sit on a tear-off stub beside the ticket, readable without opening anything.
+// The stub names the standard and control only; wording and sources live on the Extra information page.
 function stub(item) {
   const ref = item.standard || {};
-  const [name, ...rest] = String(localized(ref.name || {})).split(' — ');
+  const [name] = String(localized(ref.name || {})).split(' — ');
   const clause = /^(.*?)\s*\((.*)\)\s*$/.exec(String(ref.clause || ''));
   const number = escape(clause ? clause[1] : ref.clause);
-  const url = webUrl(ref.url), plain = escape(String(localized(ref.excerpt || {})));
-  const open = url ? `<a class="stub" href="${escape(url)}" target="_blank" rel="noopener noreferrer" title="${plain}">` : `<button type="button" class="stub" data-action="source" data-id="${escape(item.id)}" title="${plain}">`;
-  return `${open}
+  return `<button type="button" class="stub" data-action="info" data-id="${escape(item.id)}">
     <span class="stub-label">${t('standard')}</span>
     <span class="stub-name">${name}</span>
     <span class="stub-clause"><bdi>${number}</bdi></span>
-    <span class="stub-wording"><bdi>${localized(ref.excerpt)}</bdi></span>
-    <span class="stub-go">${t('viewSource')}<svg viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M3 9 9 3M4 3h5v5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-    <span class="barcode" aria-hidden="true"></span>${url ? '</a>' : '</button>'}`;
+    <span class="stub-go">${t('moreInfo')}<svg viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M3 9 9 3M4 3h5v5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span class="barcode" aria-hidden="true"></span></button>`;
 }
 
 // The three audit results sit on the ticket itself; a gap opens its two notes right underneath.
@@ -186,13 +201,17 @@ function sayBubble(item) {
       <button type="button" class="say-close" data-action="say" data-id="${escape(item.id)}">${t('hideClarify')}</button></div></div>`;
 }
 
-function card(item, index = 0) {
+const domainPill = item => {
+  const d = domains.find(x => x.key === item.domainKey);
+  return `<span class="pill dom">${d ? localized(d.name) : t('other')}</span>`;
+};
+function card(item, index = 0, flat = false) {
   return `<div class="ticket"><article class="card ${animateEntrance || animateCards ? 'enter' : ''}" data-item="${escape(item.id)}" data-risk="${riskKey(item.risk)}" style="--i:${Math.min(index, 8)}">
     <div class="pass-main">
     <div class="row pass-head"><small class="pass-id">${planeIcon}<bdi>${escape(item.id)}</bdi></small>${status(item)}</div>
     <h4>${localized(item.title)}</h4>
     <p class="question">${localized(item.question)}</p>
-    <div class="meta">${riskBadge(item)}${urgencyBadge(item)}${state.auditor ? '' : auditorPill(item)}</div>
+    <div class="meta">${riskBadge(item)}${urgencyBadge(item)}${state.auditor ? '' : auditorPill(item)}${flat ? domainPill(item) : ''}</div>
     <div class="lower"><div class="lower-main">
       <details data-record="${escape(item.id)}" ${openedDetails.has(item.id) ? 'open' : ''}><summary>${t('details')}</summary>
         <section><p class="preserve">${localized(item.why)}</p></section>
@@ -211,11 +230,15 @@ function confirmResult(item, value) {
   const pass = value === 'pass';
   const lines = toLines(localized(pass ? item.verify : item.remedy)).map((line, index) =>
     `<li><span class="bay">${String(index + 1).padStart(2, '0')}</span><span class="preserve">${escape(line)}</span></li>`).join('');
+  const evidence = pass ? (item.evidence?.[state.lang] || []) : [];
+  const done = new Set(item.evidenceDone || []);
+  const evidenceBlock = evidence.length ? `<section class="checks evidence"><small>${t('evidenceLabel')}</small><ul>${evidence.map((line, index) =>
+    `<li><label><input type="checkbox" data-evidence="${index}" data-id="${escape(item.id)}" ${done.has(index) ? 'checked' : ''}><span class="preserve">${escape(line)}</span></label></li>`).join('')}</ul></section>` : '';
   dialog(t('preflight'), `<div class="dialog-content confirm">
     <div class="panel-top"><span class="lamp" aria-hidden="true"></span><span class="lamp-text">${t(pass ? 'passLamp' : 'gapLamp')}</span><span class="panel-id"><bdi>${escape(item.id)}</bdi></span></div>
     <h3>${localized(item.title)}</h3>
     <p class="ask-line"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${resultIcons[value]}</svg><strong>${t(pass ? 'confirmPassAsk' : 'confirmGapAsk')}</strong></p>
-    <section class="checks"><small>${t(pass ? 'verifyLabel' : 'remedyLabel')}</small><ol>${lines}</ol></section>
+    <section class="checks"><small>${t(pass ? 'questionsLabel' : 'remedyLabel')}</small><ol>${lines}</ol></section>${evidenceBlock}
     <div class="row dialog-actions">${button('close','cancel')}<button type="button" class="confirm-yes" data-action="confirm" data-id="${escape(item.id)}" data-value="${value}">${t(pass ? 'confirmPassYes' : 'confirmGapYes')}</button></div></div>`, value);
   modal.querySelector('[data-action="confirm"]').focus();
 }
@@ -223,6 +246,9 @@ function confirmResult(item, value) {
 // Numeric deadlines and risk enums make sorting independent of display language.
 const gapList = items => items.filter(item => item.outcome === 'gap').sort((a,b) =>
   rank[b.risk] - rank[a.risk] || a.days - b.days || a.id.localeCompare(b.id, 'en'));
+
+// Priority sort: highest risk first, then shortest deadline. Urgency and risk usually move together.
+const byPriority = (a, b) => rank[b.risk] - rank[a.risk] || a.days - b.days || a.id.localeCompare(b.id, 'en');
 
 // The action plan lists every gap, highest risk first, so it can be handed to the client.
 function showPlan() {
@@ -251,6 +277,11 @@ const domainIcons = {
   data:'<ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"/>',
   vendor:'<path d="M3 11l5-4 3 2 3-2 7 5-4 5-3-1-2 2-3-2-2 2-4-4Z"/>',
   training:'<path d="m2 9 10-5 10 5-10 5Z"/><path d="M6 11.5V16c0 1.5 2.7 3 6 3s6-1.5 6-3v-4.5M22 9v6"/>',
+  aircraft:'<path d="M21 3 3 10l6 3 3 6Z"/><path d="m9 13 5-5"/>',
+  application:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M7 6.5h.01M10 6.5h.01"/>',
+  endpoint:'<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M11 18h2"/>',
+  resilience:'<path d="M20 12a8 8 0 1 1-2.5-5.8"/><path d="M20 4v5h-5"/>',
+  threat:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>',
   other:'<path d="M12 3 4 6v6c0 4.5 3.2 7.8 8 9 4.8-1.2 8-4.5 8-9V6Z"/><path d="m8.5 12 2.5 2.5 4.5-5"/>'
 };
 const domainIcon = key => `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${domainIcons[key] || domainIcons.other}</svg>`;
@@ -341,6 +372,12 @@ function setMenu(open) {
   toggle.setAttribute('aria-expanded', String(open));
 }
 
+function flatList(chosen) {
+  const list = chosen.flatMap(group => group.shown).sort(byPriority);
+  if (state.sort === 'asc') list.reverse();
+  return `<section class="domain-group flat">${list.map((item, index) => card(item, index, true)).join('')}</section>`;
+}
+
 function domainGroup({domain, shown}, order) {
   return `<section class="domain-group" aria-labelledby="dg-${escape(domain.key)}">
     <div class="domain-head"><span class="gate" aria-hidden="true">${domainIcon(domain.key)}</span>
@@ -365,6 +402,16 @@ function render() {
     <p>${t('intro')}</p></div><div class="switch" dir="ltr">
     <button lang="en" data-action="lang" data-id="en" aria-pressed="${state.lang==='en'}">English</button>
     <button lang="ar" data-action="lang" data-id="ar" aria-pressed="${state.lang==='ar'}">العربية</button></div>`;
+  document.querySelector('#tabs').innerHTML = ['checklist','info'].map(key => `<button type="button" data-action="tab" data-id="${key}" aria-pressed="${view === key}">${t(key === 'info' ? 'tabInfo' : 'tabChecklist')}</button>`).join('');
+  if (view === 'info') {
+    document.querySelector('#summary').innerHTML = '';
+    document.querySelector('#checklist').innerHTML = infoPage();
+    animateEntrance = false; animateCards = false; flipId = null;
+    const hit = document.querySelector('.info-item.hl .control.hl') || document.querySelector('.info-item.hl, .control.hl');
+    if (hit && highlightScroll) hit.scrollIntoView({block:'center', behavior: reducedMotion.matches ? 'auto' : 'smooth'});
+    highlightScroll = false;
+    return;
+  }
   // Statistics, sections and the domain menu follow the chosen auditor; the action plan always covers the whole team.
   const items = state.auditor ? state.items.filter(item => item.auditor === state.auditor) : state.items;
   const counts = {};
@@ -393,16 +440,97 @@ function render() {
   const order = {next:0};
   document.querySelector('#checklist').innerHTML = `<h2 class="section-title">${t('checklist')}</h2>
     <div class="toolbar">${filterMenu(groups, items.length)}<div class="tools">
+      <label class="inline sort"><span>${t('sortBy')}</span><select id="sort" aria-label="${t('sortBy')}">
+        ${[['',  'sortDefault'],['desc','sortDesc'],['asc','sortAsc']].map(([v,k]) => `<option value="${v}" ${state.sort === v ? 'selected' : ''}>${t(k)}</option>`).join('')}</select></label>
       <label class="inline"><input type="checkbox" id="hide" ${state.hide?'checked':''}>${t('hide')}</label>
       <button type="button" data-action="plan">${t('plan')}<span class="chip-count">${teamGaps.length}</span></button>
 </div></div>
-    ${chosen.map(group => domainGroup(group, order)).join('') || `<p class="card muted">${t(items.length ? 'noMatch' : state.auditor ? 'noAuditorItems' : 'empty')}</p>`}`;
+    ${state.sort ? flatList(chosen) : chosen.map(group => domainGroup(group, order)).join('') || `<p class="card muted">${t(items.length ? 'noMatch' : state.auditor ? 'noAuditorItems' : 'empty')}</p>`}`;
   if (animateEntrance && !reducedMotion.matches) flipCounters();
   animateEntrance = false;
   animateCards = false;
   flipId = null;
   if (refocus) { document.querySelector(refocus)?.focus(); refocus = ''; }
   if (scrollTarget) { document.querySelector(`[data-item="${scrollTarget}"]`)?.scrollIntoView({block:'center', behavior: reducedMotion.matches ? 'auto' : 'smooth'}); scrollTarget = ''; }
+}
+
+// The reference page lists every domain, standard and control the checklist uses. Arriving from a ticket
+// highlights that ticket's domain, standard and control.
+function infoPage() {
+  const itemLink = item => `<button type="button" class="id-chip" data-action="goto" data-id="${escape(item.id)}"><bdi>${escape(item.id)}</bdi></button>`;
+  const known = [...domains];
+  if (state.items.some(item => domainKeyOf(item) === 'other')) known.push(otherDomain());
+  const domainCards = known.map(domain => {
+    const used = state.items.filter(item => domainKeyOf(item) === domain.key);
+    if (!used.length) return '';
+    return `<article class="info-item ${highlight?.domain === domain.key ? 'hl' : ''}"><div class="domain-head"><span class="gate" aria-hidden="true">${domainIcon(domain.key)}</span>
+      <div class="domain-title"><h3>${localized(domain.name)}</h3>${domain.description ? `<p>${localized(domain.description)}</p>` : ''}</div></div>
+      <div class="used"><small>${t('usedBy')}</small><div>${used.map(itemLink).join('')}</div></div></article>`;
+  }).join('');
+  const names = [...new Set(state.items.map(item => item.standard?.name?.en))].filter(Boolean);
+  const standardCards = names.map(nameEn => {
+    const info = standards.find(entry => entry.key === nameEn) || {name:state.items.find(item => item.standard?.name?.en === nameEn).standard.name, description:null, url:''};
+    const users = state.items.filter(item => item.standard?.name?.en === nameEn);
+    const clauses = [...new Set(users.map(item => item.standard.clause))];
+    const controls = clauses.map(clause => {
+      const using = users.filter(item => item.standard.clause === clause);
+      const ref = using[0].standard, url = webUrl(ref.url);
+      const hit = highlight?.std === nameEn && highlight?.clause === clause;
+      return `<div class="control ${hit ? 'hl' : ''}"><div class="control-head"><span class="stub-clause"><bdi>${escape(clause)}</bdi></span>${ref.controlTitle ? `<strong>${escape(ref.controlTitle)}</strong>` : ''}</div>
+        <small>${t('wording')} · ${t(ref.type)}</small><blockquote class="preserve"><bdi>${localized(ref.excerpt)}</bdi></blockquote>
+        ${url ? `<a href="${escape(url)}" target="_blank" rel="noopener noreferrer">${t('openSource')}</a>` : ''}
+        <div class="used"><small>${t('usedBy')}</small><div>${using.map(itemLink).join('')}</div></div></div>`;
+    }).join('');
+    const link = webUrl(info.url);
+    return `<article class="info-item ${highlight?.std === nameEn ? 'hl' : ''}"><h4>${localized(info.name)}</h4>
+      ${info.description ? `<p>${localized(info.description)}</p>` : ''}${link ? `<a href="${escape(link)}" target="_blank" rel="noopener noreferrer">${t('openSource')}</a>` : ''}
+      <div class="controls">${controls}</div></article>`;
+  }).join('');
+  return `<h2 class="section-title">${t('infoTitle')}</h2><p class="muted info-intro">${t('infoIntro')}</p>
+    <section class="info-block"><h3>${t('infoDomains')}</h3>${domainCards}</section>
+    <section class="info-block"><h3>${t('infoStandards')}</h3>${standardCards}</section>`;
+}
+
+// A small jet crosses the top of the page on tab switches; the opening splash is a larger version with the team aboard.
+function flyBy() {
+  if (reducedMotion.matches) return;
+  const jet = document.createElement('div');
+  jet.className = 'flyby'; jet.setAttribute('aria-hidden', 'true');
+  jet.innerHTML = planeIcon;
+  jet.addEventListener('animationend', () => jet.remove());
+  document.body.append(jet);
+}
+function setView(next, scroll = true) {
+  if (view === next) return;
+  view = next;
+  if (next !== 'info') highlight = null;
+  history.pushState(null, '', next === 'info' ? '#info' : location.pathname + location.search);
+  flyBy();
+  render();
+  if (scroll && next === 'checklist') window.scrollTo({top:0, behavior:'auto'});
+}
+window.addEventListener('popstate', () => {
+  if (!state) return;
+  view = location.hash === '#info' ? 'info' : 'checklist';
+  if (view !== 'info') highlight = null;
+  render();
+});
+
+function showSplash() {
+  let seen = false;
+  try { seen = sessionStorage.getItem('egyptair-splash') === '1'; sessionStorage.setItem('egyptair-splash', '1'); } catch {}
+  if (seen || reducedMotion.matches || !auditors.length) return;
+  const splash = document.createElement('div');
+  splash.id = 'splash'; splash.dir = 'ltr';
+  splash.innerHTML = `<button type="button" class="skip">${t('skip')}</button>
+    <div class="airliner" aria-hidden="true"><div class="cockpit"></div><div class="fuselage">${auditors.map(who => `<span class="win">${person(who, false, '16 14 108 96')}</span>`).join('')}</div><span class="tailfin"></span></div>
+    <p class="splash-line">${t('splashLine')}</p>`;
+  const done = () => { splash.classList.add('out'); setTimeout(() => splash.remove(), 350); document.removeEventListener('keydown', onKey); };
+  const onKey = event => { if (event.key === 'Escape') done(); };
+  splash.addEventListener('click', done);
+  document.addEventListener('keydown', onKey);
+  setTimeout(done, 2600);
+  document.body.append(splash);
 }
 
 // Metric tiles tick up from zero like a departure board settling on its values.
@@ -441,18 +569,6 @@ function dialog(title, content, kind = '') {
   if (!modal.open) modal.showModal();
 }
 
-// Show the quotation source and full publication separately when both are available.
-function showSource(item) {
-  const ref = item.standard;
-  const url = webUrl(ref.url);
-  const publicationUrl = webUrl(ref.publicationUrl);
-  dialog(t('standard'),`<div class="dialog-content"><h3>${localized(ref.name)}</h3>
-    <p><bdi>${escape(ref.clause)}</bdi> · ${t(ref.type)}</p>
-    <blockquote class="preserve">${localized(ref.excerpt)}</blockquote>
-    ${url ? `<a href="${escape(url)}" target="_blank" rel="noopener noreferrer">${t('source')}</a>` : ''}
-    ${publicationUrl ? `<a href="${escape(publicationUrl)}" target="_blank" rel="noopener noreferrer">${t('full')}</a>` : ''}</div>`);
-}
-
 // Delegate actions because cards are replaced after every saved state change.
 document.addEventListener('click', event => {
   if (filterOpen && !event.target.closest('.filter-menu')) setMenu(false);
@@ -465,6 +581,13 @@ document.addEventListener('click', event => {
     case 'menu': setMenu(!filterOpen); break;
     case 'auditor': state.auditor = id; animateCards = true; refocus = `button[data-action="auditor"][data-id="${id}"]`; save(); break;
     case 'plan': showPlan(); break;
+    case 'tab': setView(id); break;
+    case 'info':
+      highlight = {domain:item.domainKey, std:item.standard?.name?.en, clause:item.standard?.clause};
+      highlightScroll = true;
+      if (view === 'info') render(); else setView('info');
+      window.scrollTo({top:0, behavior:'auto'}); requestAnimationFrame(() => document.querySelector('.control.hl, .info-item.hl')?.scrollIntoView({block:'center', behavior: reducedMotion.matches ? 'auto' : 'smooth'}));
+      break;
     case 'close': modal.close(); break;
     case 'say': {
       const wrap = control.closest('.say');
@@ -474,7 +597,6 @@ document.addEventListener('click', event => {
       nowOpen ? openSay.add(id) : openSay.delete(id);
       break;
     }
-    case 'source': showSource(item); break;
     case 'result':
       if (item.outcome === control.dataset.value) {
         // Clicking the active result undoes it without a prompt.
@@ -490,7 +612,9 @@ document.addEventListener('click', event => {
     }
     case 'goto':
       // Jump to the item from the action plan, clearing filters that could hide it.
-      modal.close(); state.auditor = ''; state.selected = []; scrollTarget = id; save(); break;
+      modal.close(); state.auditor = ''; state.selected = []; scrollTarget = id;
+      if (view !== 'checklist') { view = 'checklist'; highlight = null; history.pushState(null, '', location.pathname + location.search); }
+      save(); break;
   }
 });
 document.addEventListener('change',event=>{
@@ -500,6 +624,20 @@ document.addEventListener('change',event=>{
     // Notes save quietly so typing is never interrupted by a rerender.
     const note = state.items.find(candidate => candidate.id === box.dataset.id);
     if (note) { note[box.dataset.gap] = box.value.trim(); persist(); }
+    return;
+  }
+  if (box.dataset.evidence !== undefined) {
+    // Evidence ticks save quietly; the dialog stays open and untouched.
+    const holder = state.items.find(candidate => candidate.id === box.dataset.id);
+    if (holder) {
+      const done = new Set(holder.evidenceDone || []);
+      box.checked ? done.add(Number(box.dataset.evidence)) : done.delete(Number(box.dataset.evidence));
+      holder.evidenceDone = [...done].sort((a, b) => a - b); persist();
+    }
+    return;
+  }
+  if (box.id === 'sort') {
+    state.sort = box.value; animateCards = true; refocus = '#sort'; save();
     return;
   }
   if (box.id === 'hide') {

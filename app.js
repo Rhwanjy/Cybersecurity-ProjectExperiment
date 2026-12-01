@@ -40,9 +40,11 @@ const strings = {
   plan:['Action plan','خطة العمل'],
   secondary:['Wording confirmed from public summaries','صياغة مؤكدة من ملخصات عامة'],
   tabChecklist:['Checklist','قائمة التدقيق'], tabInfo:['Extra information','معلومات إضافية'],
+  tabChecklistSub:['Flight deck','قمرة القيادة'], tabInfoSub:['Navigation chart','خريطة الملاحة'],
   moreInfo:['Extra information','معلومات إضافية'],
   infoTitle:['Extra information','معلومات إضافية'],
   infoIntro:['Every domain, standard and control used by this checklist, with its definition and exact wording.','كل المجالات والمعايير والضوابط المستخدمة في هذه القائمة، مع تعريفها وصياغتها الحرفية.'],
+  definition:['Definition','التعريف'], standardCol:['Standard','المعيار'], controlCol:['Control','الضابط'],
   infoDomains:['Domains','المجالات'], infoStandards:['Standards and controls','المعايير والضوابط'],
   wording:['Exact wording','الصياغة الحرفية'], usedBy:['Used by items','البنود التي تستخدمه'], openSource:['Open source','فتح المصدر'],
   sortBy:['Sort by priority','الترتيب حسب الأولوية'], sortDefault:['By domain','حسب المجال'], sortDesc:['Highest priority first','الأعلى أولوية أولًا'], sortAsc:['Lowest priority first','الأقل أولوية أولًا'],
@@ -119,7 +121,6 @@ async function start() {
     // The old "needs evidence" result is gone: those items simply return to Open.
     for (const item of state.items) if (item.outcome !== 'pass' && item.outcome !== 'gap') delete item.outcome;
     render();
-    showSplash();
   } catch {
     notice.textContent = strings.loadError.join(' / ');
     notice.hidden = false;
@@ -402,12 +403,16 @@ function render() {
     <p>${t('intro')}</p></div><div class="switch" dir="ltr">
     <button lang="en" data-action="lang" data-id="en" aria-pressed="${state.lang==='en'}">English</button>
     <button lang="ar" data-action="lang" data-id="ar" aria-pressed="${state.lang==='ar'}">العربية</button></div>`;
-  document.querySelector('#tabs').innerHTML = ['checklist','info'].map(key => `<button type="button" data-action="tab" data-id="${key}" aria-pressed="${view === key}">${t(key === 'info' ? 'tabInfo' : 'tabChecklist')}</button>`).join('');
+  const tabIcons = {
+    checklist:'<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18h18M4 15l3-6 3 2 8-5 2 3-8 6-8 3Z"/></svg>',
+    info:'<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5Z"/></svg>'
+  };
+  document.querySelector('#tabs').innerHTML = ['checklist','info'].map(key => `<button type="button" data-action="tab" data-id="${key}" aria-pressed="${view === key}">${tabIcons[key]}<span><small>${t(key === 'info' ? 'tabInfoSub' : 'tabChecklistSub')}</small><b>${t(key === 'info' ? 'tabInfo' : 'tabChecklist')}</b></span></button>`).join('');
   if (view === 'info') {
     document.querySelector('#summary').innerHTML = '';
     document.querySelector('#checklist').innerHTML = infoPage();
     animateEntrance = false; animateCards = false; flipId = null;
-    const hit = document.querySelector('.info-item.hl .control.hl') || document.querySelector('.info-item.hl, .control.hl');
+    const hit = document.querySelector('tr.control.hl') || document.querySelector('tr.hl');
     if (hit && highlightScroll) hit.scrollIntoView({block:'center', behavior: reducedMotion.matches ? 'auto' : 'smooth'});
     highlightScroll = false;
     return;
@@ -457,41 +462,40 @@ function render() {
 // The reference page lists every domain, standard and control the checklist uses. Arriving from a ticket
 // highlights that ticket's domain, standard and control.
 function infoPage() {
-  const itemLink = item => `<button type="button" class="id-chip" data-action="goto" data-id="${escape(item.id)}"><bdi>${escape(item.id)}</bdi></button>`;
+  const chips = list => list.map(item => `<button type="button" class="id-chip" data-action="goto" data-id="${escape(item.id)}"><bdi>${escape(item.id)}</bdi></button>`).join('');
   const known = [...domains];
   if (state.items.some(item => domainKeyOf(item) === 'other')) known.push(otherDomain());
-  const domainCards = known.map(domain => {
+  const domainRows = known.map(domain => {
     const used = state.items.filter(item => domainKeyOf(item) === domain.key);
     if (!used.length) return '';
-    return `<article class="info-item ${highlight?.domain === domain.key ? 'hl' : ''}"><div class="domain-head"><span class="gate" aria-hidden="true">${domainIcon(domain.key)}</span>
-      <div class="domain-title"><h3>${localized(domain.name)}</h3>${domain.description ? `<p>${localized(domain.description)}</p>` : ''}</div></div>
-      <div class="used"><small>${t('usedBy')}</small><div>${used.map(itemLink).join('')}</div></div></article>`;
+    return `<tr class="${highlight?.domain === domain.key ? 'hl' : ''}"><td><div class="dname"><span class="gate" aria-hidden="true">${domainIcon(domain.key)}</span><strong>${localized(domain.name)}</strong></div></td>
+      <td>${domain.description ? localized(domain.description) : ''}</td><td class="ids"><div>${chips(used)}</div></td></tr>`;
   }).join('');
   const names = [...new Set(state.items.map(item => item.standard?.name?.en))].filter(Boolean);
-  const standardCards = names.map(nameEn => {
-    const info = standards.find(entry => entry.key === nameEn) || {name:state.items.find(item => item.standard?.name?.en === nameEn).standard.name, description:null, url:''};
+  const standardRows = names.map(nameEn => {
     const users = state.items.filter(item => item.standard?.name?.en === nameEn);
+    const info = standards.find(entry => entry.key === nameEn) || {name:users[0].standard.name, description:null, url:''};
     const clauses = [...new Set(users.map(item => item.standard.clause))];
-    const controls = clauses.map(clause => {
+    const link = webUrl(info.url);
+    return clauses.map((clause, index) => {
       const using = users.filter(item => item.standard.clause === clause);
       const ref = using[0].standard, url = webUrl(ref.url);
       const hit = highlight?.std === nameEn && highlight?.clause === clause;
-      return `<div class="control ${hit ? 'hl' : ''}"><div class="control-head"><span class="stub-clause"><bdi>${escape(clause)}</bdi></span>${ref.controlTitle ? `<strong>${escape(ref.controlTitle)}</strong>` : ''}</div>
-        <small>${t('wording')} · ${t(ref.type)}</small><blockquote class="preserve"><bdi>${localized(ref.excerpt)}</bdi></blockquote>
-        ${url ? `<a href="${escape(url)}" target="_blank" rel="noopener noreferrer">${t('openSource')}</a>` : ''}
-        <div class="used"><small>${t('usedBy')}</small><div>${using.map(itemLink).join('')}</div></div></div>`;
+      const doms = [...new Set(using.map(item => domainKeyOf(item)))].map(key => localized((known.find(d => d.key === key) || otherDomain()).name)).join('، ').replace(/، /g, state.lang === 'ar' ? '، ' : ', ');
+      const first = index === 0 ? `<td class="std" rowspan="${clauses.length}"><strong>${localized(info.name)}</strong>${info.description ? `<p>${localized(info.description)}</p>` : ''}${link ? `<a href="${escape(link)}" target="_blank" rel="noopener noreferrer">${t('openSource')}</a>` : ''}</td>` : '';
+      return `<tr class="control ${hit ? 'hl' : ''}">${first}<td><span class="stub-clause"><bdi>${escape(clause)}</bdi></span></td>
+        <td><blockquote class="preserve"><bdi>${localized(ref.excerpt)}</bdi></blockquote><span class="tag">${t(ref.type)}</span>${url ? `<a href="${escape(url)}" target="_blank" rel="noopener noreferrer">${t('openSource')}</a>` : ''}</td>
+        <td>${doms}</td><td class="ids"><div>${chips(using)}</div></td></tr>`;
     }).join('');
-    const link = webUrl(info.url);
-    return `<article class="info-item ${highlight?.std === nameEn ? 'hl' : ''}"><h4>${localized(info.name)}</h4>
-      ${info.description ? `<p>${localized(info.description)}</p>` : ''}${link ? `<a href="${escape(link)}" target="_blank" rel="noopener noreferrer">${t('openSource')}</a>` : ''}
-      <div class="controls">${controls}</div></article>`;
   }).join('');
   return `<h2 class="section-title">${t('infoTitle')}</h2><p class="muted info-intro">${t('infoIntro')}</p>
-    <section class="info-block"><h3>${t('infoDomains')}</h3>${domainCards}</section>
-    <section class="info-block"><h3>${t('infoStandards')}</h3>${standardCards}</section>`;
+    <h3 class="table-title">${t('infoDomains')}</h3>
+    <div class="table-wrap"><table class="info-table"><thead><tr><th>${t('domain')}</th><th>${t('definition')}</th><th>${t('usedBy')}</th></tr></thead><tbody>${domainRows}</tbody></table></div>
+    <h3 class="table-title">${t('infoStandards')}</h3>
+    <div class="table-wrap"><table class="info-table"><thead><tr><th>${t('standardCol')}</th><th>${t('controlCol')}</th><th>${t('wording')}</th><th>${t('domain')}</th><th>${t('usedBy')}</th></tr></thead><tbody>${standardRows}</tbody></table></div>`;
 }
 
-// A small jet crosses the top of the page on tab switches; the opening splash is a larger version with the team aboard.
+// A small jet crosses the top of the page on tab switches;.
 function flyBy() {
   if (reducedMotion.matches) return;
   const jet = document.createElement('div');
@@ -515,23 +519,6 @@ window.addEventListener('popstate', () => {
   if (view !== 'info') highlight = null;
   render();
 });
-
-function showSplash() {
-  let seen = false;
-  try { seen = sessionStorage.getItem('egyptair-splash') === '1'; sessionStorage.setItem('egyptair-splash', '1'); } catch {}
-  if (seen || reducedMotion.matches || !auditors.length) return;
-  const splash = document.createElement('div');
-  splash.id = 'splash'; splash.dir = 'ltr';
-  splash.innerHTML = `<button type="button" class="skip">${t('skip')}</button>
-    <div class="airliner" aria-hidden="true"><div class="cockpit"></div><div class="fuselage">${auditors.map(who => `<span class="win">${person(who, false, '16 14 108 96')}</span>`).join('')}</div><span class="tailfin"></span></div>
-    <p class="splash-line">${t('splashLine')}</p>`;
-  const done = () => { splash.classList.add('out'); setTimeout(() => splash.remove(), 350); document.removeEventListener('keydown', onKey); };
-  const onKey = event => { if (event.key === 'Escape') done(); };
-  splash.addEventListener('click', done);
-  document.addEventListener('keydown', onKey);
-  setTimeout(done, 2600);
-  document.body.append(splash);
-}
 
 // Metric tiles tick up from zero like a departure board settling on its values.
 function flipCounters() {
@@ -586,7 +573,7 @@ document.addEventListener('click', event => {
       highlight = {domain:item.domainKey, std:item.standard?.name?.en, clause:item.standard?.clause};
       highlightScroll = true;
       if (view === 'info') render(); else setView('info');
-      window.scrollTo({top:0, behavior:'auto'}); requestAnimationFrame(() => document.querySelector('.control.hl, .info-item.hl')?.scrollIntoView({block:'center', behavior: reducedMotion.matches ? 'auto' : 'smooth'}));
+      window.scrollTo({top:0, behavior:'auto'}); requestAnimationFrame(() => document.querySelector('tr.control.hl, tr.hl')?.scrollIntoView({block:'center', behavior: reducedMotion.matches ? 'auto' : 'smooth'}));
       break;
     case 'close': modal.close(); break;
     case 'say': {

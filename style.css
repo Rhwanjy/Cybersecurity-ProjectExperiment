@@ -1943,17 +1943,12 @@ html[lang=ar] .table-title { text-transform:none; letter-spacing:normal; font-si
 .info-table td.std p { font-size:12px; }
 
 /* Real-life aircraft lights on the roaming jet. Plane faces right: its port (left) wing is the top one. */
-.jet .nav,.jet .beacon,.jet .strobe { position:absolute; width:6px; height:6px; border-radius:50%; pointer-events:none; }
+.jet .nav,.jet .strobe { position:absolute; width:6px; height:6px; border-radius:50%; pointer-events:none; }
 .jet .nav.port { inset-inline-start:30%; inset-block-start:6%; background:#ff2a3d; box-shadow:0 0 6px 3px rgba(255,42,61,.75); }
-.jet .nav.star { inset-inline-start:30%; inset-block-end:6%; background:#2bff8a; box-shadow:0 0 6px 3px rgba(43,255,138,.7); }
-.jet .beacon { inset-inline-start:calc(50% - 3px); inset-block-start:calc(50% - 3px); background:#ff2a3d; box-shadow:0 0 8px 4px rgba(255,42,61,.8); animation:beacon-flash 1.5s infinite; }
+.jet .nav.star { inset-inline-start:30%; inset-block-end:6%; background:#ff2a3d; box-shadow:0 0 6px 3px rgba(255,42,61,.75); }
 .jet .strobe { inset-inline-start:7%; inset-block-start:calc(50% - 3px); background:#fff; box-shadow:0 0 8px 4px rgba(255,255,255,.9); animation:strobe-flash 2.4s infinite; opacity:0; }
-html[dir=rtl] .jet .nav.port { background:#2bff8a; box-shadow:0 0 6px 3px rgba(43,255,138,.7); }
-html[dir=rtl] .jet .nav.star { background:#ff2a3d; box-shadow:0 0 6px 3px rgba(255,42,61,.75); }
-@keyframes beacon-flash { 0%,45%,100% { opacity:.15; } 8%,30% { opacity:1; } }
 @keyframes strobe-flash { 0%,100%,10%,18%,24% { opacity:0; } 4%,14% { opacity:1; } }
-@media(max-width:600px) { .jet .nav,.jet .beacon,.jet .strobe { width:4px; height:4px; } }
-@media(prefers-reduced-motion:reduce) { .jet .beacon { opacity:1; } }
+@media(max-width:600px) { .jet .nav,.jet .strobe { width:4px; height:4px; } }
 
 /* Night sky for the Extra information page */
 .night {
@@ -2013,3 +2008,28 @@ body.nightview .table-wrap { box-shadow:0 18px 40px -18px rgba(0,0,0,.7); }
 .info-table.standards td .stub-clause { white-space:normal; }
 .info-table td .stub-clause { display:inline-block; font-size:13px; line-height:1.35; }
 .info-table.standards th:nth-child(2) { width:19%; }
+
+/* Aircraft lights show only in the night view */
+.jet .nav,.jet .strobe { visibility:hidden; }
+body.nightview .jet .nav,body.nightview .jet .strobe { visibility:visible; }
+
+/* Night rain: two layers of slanted streaks falling at different speeds, behind all content */
+.rain {
+  position:absolute;
+  inset:-10% 0 0;
+  background-image:
+    repeating-linear-gradient(100deg,transparent 0 46px,rgba(190,215,255,.32) 46px 47px,transparent 47px 83px),
+    repeating-linear-gradient(100deg,transparent 0 71px,rgba(190,215,255,.22) 71px 72px,transparent 72px 131px);
+  background-size:220px 90px,310px 140px;
+  animation:rain-fall .55s linear infinite;
+  opacity:.8;
+}
+.rain.r2 {
+  background-size:170px 60px,260px 100px;
+  animation-duration:.4s;
+  opacity:.5;
+}
+@keyframes rain-fall { to { background-position:-40px 90px,-60px 140px; } }
+.rain.r2 { animation-name:rain-fall2; }
+@keyframes rain-fall2 { to { background-position:-30px 60px,-50px 100px; } }
+@media(prefers-reduced-motion:reduce) { .rain { animation:none; opacity:.25; } }

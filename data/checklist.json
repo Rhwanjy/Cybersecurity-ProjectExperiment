@@ -32,7 +32,11 @@
       },
       "type": "unverified",
       "url": "https://www.icao.int/aviation-security-policy-section/Annex17",
-      "publicationUrl": ""
+      "publicationUrl": "",
+      "summary": {
+        "en": "Protect the confidentiality, integrity and availability of critical systems and data.",
+        "ar": "حماية سرية الأنظمة والبيانات الحرجة وسلامتها وإتاحتها."
+      }
     },
     "auditor": "zaina",
     "verify": {
@@ -77,7 +81,11 @@
       },
       "type": "unverified",
       "url": "https://doi.org/10.6028/NIST.CSWP.29",
-      "publicationUrl": ""
+      "publicationUrl": "",
+      "summary": {
+        "en": "Verify who a person is before binding them to credentials.",
+        "ar": "التحقق من هوية الشخص قبل ربطه ببيانات الدخول."
+      }
     },
     "auditor": "zaina",
     "verify": {
@@ -122,7 +130,11 @@
       },
       "type": "unverified",
       "url": "https://doi.org/10.6028/NIST.CSWP.29",
-      "publicationUrl": ""
+      "publicationUrl": "",
+      "summary": {
+        "en": "Confirm who or what is connecting: users, services and devices.",
+        "ar": "التأكد ممن أو مما يتصل: المستخدمون والخدمات والأجهزة."
+      }
     },
     "auditor": "zaina",
     "verify": {
@@ -167,7 +179,11 @@
       },
       "type": "unverified",
       "url": "https://doi.org/10.6028/NIST.CSWP.29",
-      "publicationUrl": ""
+      "publicationUrl": "",
+      "summary": {
+        "en": "Confirm who or what is connecting: users, services and devices.",
+        "ar": "التأكد ممن أو مما يتصل: المستخدمون والخدمات والأجهزة."
+      }
     },
     "auditor": "zaina",
     "verify": {
@@ -212,7 +228,11 @@
       },
       "type": "unverified",
       "url": "https://doi.org/10.6028/NIST.CSWP.29",
-      "publicationUrl": ""
+      "publicationUrl": "",
+      "summary": {
+        "en": "Confirm who or what is connecting: users, services and devices.",
+        "ar": "التأكد ممن أو مما يتصل: المستخدمون والخدمات والأجهزة."
+      }
     },
     "auditor": "zaina",
     "verify": {
@@ -258,7 +278,11 @@
       "type": "secondary",
       "url": "https://www.isms.online/iso-27002/control-8-2-privileged-access-rights",
       "publicationUrl": "",
-      "controlTitle": "Privileged access rights"
+      "controlTitle": "Privileged access rights",
+      "summary": {
+        "en": "Limit and manage who holds full admin rights.",
+        "ar": "تقييد من يملكون صلاحيات المسؤول الكاملة وإدارتهم."
+      }
     },
     "auditor": "youssef",
     "verify": {
@@ -315,7 +339,11 @@
       },
       "type": "unverified",
       "url": "https://www.icao.int/aviation-security-policy-section/Annex17",
-      "publicationUrl": ""
+      "publicationUrl": "",
+      "summary": {
+        "en": "Protect the confidentiality, integrity and availability of critical systems and data.",
+        "ar": "حماية سرية الأنظمة والبيانات الحرجة وسلامتها وإتاحتها."
+      }
     },
     "auditor": "zaina",
     "verify": {
@@ -360,7 +388,11 @@
       },
       "type": "verified",
       "url": "https://doi.org/10.6028/NIST.CSWP.29",
-      "publicationUrl": ""
+      "publicationUrl": "",
+      "summary": {
+        "en": "Protect data where it is stored and while it travels.",
+        "ar": "حماية البيانات أثناء تخزينها وأثناء انتقالها."
+      }
     },
     "auditor": "youssef",
     "verify": {
@@ -415,7 +447,11 @@
       },
       "type": "secondary",
       "url": "https://www.pcisecuritystandards.org/faq/articles/Frequently_Asked_Question/does-cardholder-name-expiration-date-etc-need-to-be-rendered-unreadable-if-stored-in-conjunction-with-the-pan-primary-account-number",
-      "publicationUrl": ""
+      "publicationUrl": "",
+      "summary": {
+        "en": "Make stored card numbers unreadable.",
+        "ar": "جعل أرقام البطاقات المخزَّنة غير مقروءة."
+      }
     },
     "auditor": "youssef",
     "verify": {
@@ -470,7 +506,11 @@
       },
       "type": "verified",
       "url": "https://doi.org/10.6028/NIST.CSWP.29",
-      "publicationUrl": ""
+      "publicationUrl": "",
+      "summary": {
+        "en": "Create, protect and test backups.",
+        "ar": "إنشاء النسخ الاحتياطية وحمايتها واختبارها."
+      }
     },
     "auditor": "youssef",
     "verify": {
@@ -526,7 +566,11 @@
       "type": "verified",
       "url": "https://www.faa.gov/documentLibrary/media/Advisory_Circular/AC_43-216.pdf",
       "publicationUrl": "",
-      "controlTitle": "Maintenance PED Control"
+      "controlTitle": "Maintenance PED Control",
+      "summary": {
+        "en": "Control the devices used to load aircraft software.",
+        "ar": "ضبط الأجهزة المستخدمة في تحميل برمجيات الطائرات."
+      }
     },
     "auditor": "youssef",
     "verify": {
@@ -581,7 +625,11 @@
       },
       "type": "verified",
       "url": "https://doi.org/10.6028/NIST.CSWP.29",
-      "publicationUrl": ""
+      "publicationUrl": "",
+      "summary": {
+        "en": "Keep networks and environments safe from unauthorized access.",
+        "ar": "حماية الشبكات والبيئات من الوصول غير المصرّح به."
+      }
     },
     "auditor": "youssef",
     "verify": {
@@ -637,7 +685,11 @@
       "type": "secondary",
       "url": "https://www.isms.online/iso-27002/control-8-26-application-security-requirements",
       "publicationUrl": "",
-      "controlTitle": "Application security requirements"
+      "controlTitle": "Application security requirements",
+      "summary": {
+        "en": "Set security requirements when building or buying applications.",
+        "ar": "وضع المتطلبات الأمنية عند تطوير التطبيقات أو شرائها."
+      }
     },
     "auditor": "youssef",
     "verify": {
@@ -693,7 +745,11 @@
       "type": "secondary",
       "url": "https://isms.online/iso-27002/control-8-1-user-endpoint-devices",
       "publicationUrl": "",
-      "controlTitle": "User endpoint devices"
+      "controlTitle": "User endpoint devices",
+      "summary": {
+        "en": "Protect information held on staff and crew devices.",
+        "ar": "حماية المعلومات الموجودة على أجهزة الموظفين والأطقم."
+      }
     },
     "auditor": "youssef",
     "verify": {
@@ -748,7 +804,11 @@
       },
       "type": "verified",
       "url": "https://doi.org/10.6028/NIST.CSWP.29",
-      "publicationUrl": ""
+      "publicationUrl": "",
+      "summary": {
+        "en": "Set and maintain secure configurations.",
+        "ar": "وضع إعدادات آمنة والحفاظ عليها."
+      }
     },
     "auditor": "youssef",
     "verify": {
@@ -803,7 +863,11 @@
       },
       "type": "verified",
       "url": "https://doi.org/10.6028/NIST.CSWP.29",
-      "publicationUrl": ""
+      "publicationUrl": "",
+      "summary": {
+        "en": "Keep operating in normal and adverse situations.",
+        "ar": "مواصلة العمل في الظروف العادية والطارئة."
+      }
     },
     "auditor": "youssef",
     "verify": {
@@ -858,7 +922,11 @@
       },
       "type": "unverified",
       "url": "https://www.icao.int/aviation-security-policy-section/Annex17",
-      "publicationUrl": ""
+      "publicationUrl": "",
+      "summary": {
+        "en": "Identify the critical IT systems and data, and the risks to them.",
+        "ar": "تحديد أنظمة تقنية المعلومات والبيانات الحرجة والمخاطر التي تهددها."
+      }
     },
     "auditor": "zaina",
     "verify": {
@@ -903,7 +971,11 @@
       },
       "type": "unverified",
       "url": "https://www.icao.int/aviation-security-policy-section/Annex17",
-      "publicationUrl": ""
+      "publicationUrl": "",
+      "summary": {
+        "en": "Protect the confidentiality, integrity and availability of critical systems and data.",
+        "ar": "حماية سرية الأنظمة والبيانات الحرجة وسلامتها وإتاحتها."
+      }
     },
     "auditor": "zaina",
     "verify": {
@@ -948,7 +1020,11 @@
       },
       "type": "verified",
       "url": "https://doi.org/10.6028/NIST.CSWP.29",
-      "publicationUrl": ""
+      "publicationUrl": "",
+      "summary": {
+        "en": "Monitor systems to spot suspicious events.",
+        "ar": "مراقبة الأنظمة لرصد الأحداث المشبوهة."
+      }
     },
     "auditor": "youssef",
     "verify": {
@@ -1003,7 +1079,11 @@
       },
       "type": "verified",
       "url": "https://doi.org/10.6028/NIST.CSWP.29",
-      "publicationUrl": ""
+      "publicationUrl": "",
+      "summary": {
+        "en": "Notify the right internal and external parties about incidents.",
+        "ar": "إبلاغ الجهات الداخلية والخارجية المعنية بالحوادث."
+      }
     },
     "auditor": "youssef",
     "verify": {

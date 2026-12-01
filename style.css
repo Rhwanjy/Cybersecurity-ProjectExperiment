@@ -1739,7 +1739,7 @@ html[lang=ar] #tabs button small { letter-spacing:normal; text-transform:none; f
 }
 .info-item h4 { margin:0; font-family:var(--display); font-size:20px; color:#0b2a4a; }
 .info-item p { margin:0; }
-.info-item.hl,.control.hl {
+.info-item.hl {
   border-color:#e0a800;
   box-shadow:0 0 0 3px rgba(255,211,107,.75);
 }
@@ -1854,3 +1854,18 @@ html[lang=ar] .info-table th { letter-spacing:normal; text-transform:none; font-
 .info-table tr.hl > td.std { background:#ffe9a0; }
 .info-table .ids > div { display:flex; flex-wrap:wrap; gap:4px; }
 .info-table .dname { display:flex; align-items:center; gap:10px; min-width:190px; }
+
+.stub-says { color:#c3dcf8; font-size:12.5px; line-height:1.4; }
+.info-pop { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+.pop-card { display:grid; align-content:start; gap:10px; padding:16px; background:#f3f8fe; border:1px solid var(--line); border-radius:14px; }
+.pop-card h3 { margin:0; font-family:var(--display); color:#0b2a4a; }
+.pop-card p { margin:0; font-size:14px; }
+.pop-card small { font-family:var(--mono); font-size:11.5px; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); }
+html[lang=ar] .pop-card small { letter-spacing:normal; text-transform:none; font-size:13px; }
+.pop-card .stub-clause { justify-self:start; margin:0; }
+.pop-card blockquote { margin:0; padding:8px 14px; font-style:italic; white-space:pre-line; background:#fff; border-inline-start:4px solid #ffd36b; border-radius:8px; }
+.pop-card .dname { display:flex; align-items:center; gap:10px; }
+@media(max-width:700px) { .info-pop { grid-template-columns:minmax(0,1fr); } }
+.id-chip { white-space:nowrap; }
+.info-table { min-width:1040px; }
+.info-table td:nth-child(3) { min-width:300px; }

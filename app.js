@@ -44,7 +44,7 @@ const strings = {
   moreInfo:['Extra information','معلومات إضافية'],
   infoTitle:['Extra information','معلومات إضافية'],
   infoIntro:['Every domain, standard and control used by this checklist, with its definition and exact wording.','كل المجالات والمعايير والضوابط المستخدمة في هذه القائمة، مع تعريفها وصياغتها الحرفية.'],
-  definition:['Definition','التعريف'], standardCol:['Standard','المعيار'], controlCol:['Control','الضابط'],
+  fullRef:['Open full reference','فتح المرجع الكامل'], definition:['Definition','التعريف'], standardCol:['Standard','المعيار'], controlCol:['Control','الضابط'],
   infoDomains:['Domains','المجالات'], infoStandards:['Standards and controls','المعايير والضوابط'],
   wording:['Exact wording','الصياغة الحرفية'], usedBy:['Used by items','البنود التي تستخدمه'], openSource:['Open source','فتح المصدر'],
   sortBy:['Sort by priority','الترتيب حسب الأولوية'], sortDefault:['By domain','حسب المجال'], sortDesc:['Highest priority first','الأعلى أولوية أولًا'], sortAsc:['Lowest priority first','الأقل أولوية أولًا'],
@@ -116,7 +116,7 @@ async function start() {
     state = {lang: saved?.lang === 'ar' ? 'ar' : 'en', hide: !!saved?.hide,
       selected: Array.isArray(saved?.selected) ? saved.selected : [],
       auditor: auditors.some(person => person.key === saved?.auditor) ? saved.auditor : '',
-      sort: ['asc','desc'].includes(saved?.sort) ? saved.sort : '',
+      sort: saved?.sort === 'asc' ? 'asc' : 'desc',
       items: baseItems.map(base => ({...base, ...progress[base.id]}))};
     // The old "needs evidence" result is gone: those items simply return to Open.
     for (const item of state.items) if (item.outcome !== 'pass' && item.outcome !== 'gap') delete item.outcome;
@@ -170,6 +170,7 @@ function stub(item) {
     <span class="stub-label">${t('standard')}</span>
     <span class="stub-name">${name}</span>
     <span class="stub-clause"><bdi>${number}</bdi></span>
+    <span class="stub-says">${localized(ref.summary)}</span>
     <span class="stub-go">${t('moreInfo')}<svg viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M3 9 9 3M4 3h5v5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
     <span class="barcode" aria-hidden="true"></span></button>`;
 }
@@ -202,17 +203,13 @@ function sayBubble(item) {
       <button type="button" class="say-close" data-action="say" data-id="${escape(item.id)}">${t('hideClarify')}</button></div></div>`;
 }
 
-const domainPill = item => {
-  const d = domains.find(x => x.key === item.domainKey);
-  return `<span class="pill dom">${d ? localized(d.name) : t('other')}</span>`;
-};
-function card(item, index = 0, flat = false) {
+function card(item, index = 0) {
   return `<div class="ticket"><article class="card ${animateEntrance || animateCards ? 'enter' : ''}" data-item="${escape(item.id)}" data-risk="${riskKey(item.risk)}" style="--i:${Math.min(index, 8)}">
     <div class="pass-main">
     <div class="row pass-head"><small class="pass-id">${planeIcon}<bdi>${escape(item.id)}</bdi></small>${status(item)}</div>
     <h4>${localized(item.title)}</h4>
     <p class="question">${localized(item.question)}</p>
-    <div class="meta">${riskBadge(item)}${urgencyBadge(item)}${state.auditor ? '' : auditorPill(item)}${flat ? domainPill(item) : ''}</div>
+    <div class="meta">${riskBadge(item)}${urgencyBadge(item)}${state.auditor ? '' : auditorPill(item)}</div>
     <div class="lower"><div class="lower-main">
       <details data-record="${escape(item.id)}" ${openedDetails.has(item.id) ? 'open' : ''}><summary>${t('details')}</summary>
         <section><p class="preserve">${localized(item.why)}</p></section>
@@ -373,19 +370,13 @@ function setMenu(open) {
   toggle.setAttribute('aria-expanded', String(open));
 }
 
-function flatList(chosen) {
-  const list = chosen.flatMap(group => group.shown).sort(byPriority);
-  if (state.sort === 'asc') list.reverse();
-  return `<section class="domain-group flat">${list.map((item, index) => card(item, index, true)).join('')}</section>`;
-}
-
 function domainGroup({domain, shown}, order) {
   return `<section class="domain-group" aria-labelledby="dg-${escape(domain.key)}">
     <div class="domain-head"><span class="gate" aria-hidden="true">${domainIcon(domain.key)}</span>
       <div class="domain-title"><h3 id="dg-${escape(domain.key)}">${localized(domain.name)}</h3>
         ${domain.description ? `<p>${localized(domain.description)}</p>` : ''}</div>
       <span class="count-badge">${countText(shown.length)}</span></div>
-    ${shown.map(item => card(item, order.next++)).join('')}</section>`;
+    ${[...shown].sort((p, q) => state.sort === 'asc' ? byPriority(q, p) : byPriority(p, q)).map(item => card(item, order.next++)).join('')}</section>`;
 }
 
 function render() {
@@ -412,7 +403,7 @@ function render() {
     document.querySelector('#summary').innerHTML = '';
     document.querySelector('#checklist').innerHTML = infoPage();
     animateEntrance = false; animateCards = false; flipId = null;
-    const hit = document.querySelector('tr.control.hl') || document.querySelector('tr.hl');
+    const hit = document.querySelector('tr.ctl.hl') || document.querySelector('tr.hl');
     if (hit && highlightScroll) hit.scrollIntoView({block:'center', behavior: reducedMotion.matches ? 'auto' : 'smooth'});
     highlightScroll = false;
     return;
@@ -446,11 +437,11 @@ function render() {
   document.querySelector('#checklist').innerHTML = `<h2 class="section-title">${t('checklist')}</h2>
     <div class="toolbar">${filterMenu(groups, items.length)}<div class="tools">
       <label class="inline sort"><span>${t('sortBy')}</span><select id="sort" aria-label="${t('sortBy')}">
-        ${[['',  'sortDefault'],['desc','sortDesc'],['asc','sortAsc']].map(([v,k]) => `<option value="${v}" ${state.sort === v ? 'selected' : ''}>${t(k)}</option>`).join('')}</select></label>
+        ${[['desc','sortDesc'],['asc','sortAsc']].map(([v,k]) => `<option value="${v}" ${state.sort === v ? 'selected' : ''}>${t(k)}</option>`).join('')}</select></label>
       <label class="inline"><input type="checkbox" id="hide" ${state.hide?'checked':''}>${t('hide')}</label>
       <button type="button" data-action="plan">${t('plan')}<span class="chip-count">${teamGaps.length}</span></button>
 </div></div>
-    ${state.sort ? flatList(chosen) : chosen.map(group => domainGroup(group, order)).join('') || `<p class="card muted">${t(items.length ? 'noMatch' : state.auditor ? 'noAuditorItems' : 'empty')}</p>`}`;
+    ${chosen.map(group => domainGroup(group, order)).join('') || `<p class="card muted">${t(items.length ? 'noMatch' : state.auditor ? 'noAuditorItems' : 'empty')}</p>`}`;
   if (animateEntrance && !reducedMotion.matches) flipCounters();
   animateEntrance = false;
   animateCards = false;
@@ -483,7 +474,7 @@ function infoPage() {
       const hit = highlight?.std === nameEn && highlight?.clause === clause;
       const doms = [...new Set(using.map(item => domainKeyOf(item)))].map(key => localized((known.find(d => d.key === key) || otherDomain()).name)).join('، ').replace(/، /g, state.lang === 'ar' ? '، ' : ', ');
       const first = index === 0 ? `<td class="std" rowspan="${clauses.length}"><strong>${localized(info.name)}</strong>${info.description ? `<p>${localized(info.description)}</p>` : ''}${link ? `<a href="${escape(link)}" target="_blank" rel="noopener noreferrer">${t('openSource')}</a>` : ''}</td>` : '';
-      return `<tr class="control ${hit ? 'hl' : ''}">${first}<td><span class="stub-clause"><bdi>${escape(clause)}</bdi></span></td>
+      return `<tr class="ctl ${hit ? 'hl' : ''}">${first}<td><span class="stub-clause"><bdi>${escape(clause)}</bdi></span>${ref.summary ? `<span class="tag">${localized(ref.summary)}</span>` : ''}</td>
         <td><blockquote class="preserve"><bdi>${localized(ref.excerpt)}</bdi></blockquote><span class="tag">${t(ref.type)}</span>${url ? `<a href="${escape(url)}" target="_blank" rel="noopener noreferrer">${t('openSource')}</a>` : ''}</td>
         <td>${doms}</td><td class="ids"><div>${chips(using)}</div></td></tr>`;
     }).join('');
@@ -493,6 +484,22 @@ function infoPage() {
     <div class="table-wrap"><table class="info-table"><thead><tr><th>${t('domain')}</th><th>${t('definition')}</th><th>${t('usedBy')}</th></tr></thead><tbody>${domainRows}</tbody></table></div>
     <h3 class="table-title">${t('infoStandards')}</h3>
     <div class="table-wrap"><table class="info-table"><thead><tr><th>${t('standardCol')}</th><th>${t('controlCol')}</th><th>${t('wording')}</th><th>${t('domain')}</th><th>${t('usedBy')}</th></tr></thead><tbody>${standardRows}</tbody></table></div>`;
+}
+
+// The ticket's Extra information button opens a pop-up with the item's domain and its standard and control side by side.
+function showInfo(item) {
+  const domain = domains.find(d => d.key === item.domainKey) || otherDomain();
+  const ref = item.standard, std = standards.find(entry => entry.key === ref.name.en);
+  const url = webUrl(ref.url);
+  dialog(t('infoTitle'), `<div class="dialog-content info-pop">
+    <section class="pop-card"><small>${t('domain')}</small><div class="dname"><span class="gate" aria-hidden="true">${domainIcon(domain.key)}</span><h3>${localized(domain.name)}</h3></div>
+      ${domain.description ? `<p>${localized(domain.description)}</p>` : ''}</section>
+    <section class="pop-card"><small>${t('standard')}</small><h3>${localized(ref.name)}</h3>
+      ${std?.description ? `<p>${localized(std.description)}</p>` : ''}
+      <span class="stub-clause"><bdi>${escape(ref.clause)}</bdi></span>
+      <small>${t('wording')} · ${t(ref.type)}</small><blockquote class="preserve"><bdi>${localized(ref.excerpt)}</bdi></blockquote>
+      ${url ? `<a href="${escape(url)}" target="_blank" rel="noopener noreferrer">${t('openSource')}</a>` : ''}</section></div>
+    <div class="row dialog-actions"><button type="button" data-action="fullinfo" data-id="${escape(item.id)}">${t('fullRef')}</button></div>`);
 }
 
 // A small jet crosses the top of the page on tab switches;.
@@ -569,11 +576,12 @@ document.addEventListener('click', event => {
     case 'auditor': state.auditor = id; animateCards = true; refocus = `button[data-action="auditor"][data-id="${id}"]`; save(); break;
     case 'plan': showPlan(); break;
     case 'tab': setView(id); break;
-    case 'info':
+    case 'info': showInfo(item); break;
+    case 'fullinfo':
+      // Open the full reference tables with this item's rows highlighted.
       highlight = {domain:item.domainKey, std:item.standard?.name?.en, clause:item.standard?.clause};
-      highlightScroll = true;
+      highlightScroll = true; modal.close();
       if (view === 'info') render(); else setView('info');
-      window.scrollTo({top:0, behavior:'auto'}); requestAnimationFrame(() => document.querySelector('tr.control.hl, tr.hl')?.scrollIntoView({block:'center', behavior: reducedMotion.matches ? 'auto' : 'smooth'}));
       break;
     case 'close': modal.close(); break;
     case 'say': {

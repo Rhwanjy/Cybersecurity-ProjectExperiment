@@ -32,7 +32,7 @@ const strings = {
   cancel:['Cancel','إلغاء'], gapText:['Gap description','وصف الفجوة'], follow:['Follow-up action','إجراء المتابعة'],
   loadError:['Could not load the checklist. Refresh to try again.','تعذّر تحميل القائمة. أعد تحميل الصفحة للمحاولة مرة أخرى.'],
   storageError:['Browser storage is unavailable. Changes will only last while this page is open.','تخزين المتصفح غير متاح. تستمر التغييرات ما دامت هذه الصفحة مفتوحة.'],
-  allDomains:['All domains','كل المجالات'], filterBy:['Filter by domain','التصفية حسب المجال'],
+  allDomains:['All Domains','كل المجالات'], filterBy:['Filter by domain','التصفية حسب المجال'],
   askAuditor:['Who would you like to assist you today?','مَن تودّ أن يساعدك اليوم؟'], everyone:['Whole Team','الفريق كله'],
   auditorTag:['Auditor','المدقق'], noAuditorItems:['No items are assigned to this auditor yet.','لا توجد بنود مُسندة لهذا المدقق بعد.'],
   other:['Other','أخرى'],
@@ -159,6 +159,7 @@ const urgencyLevel = days => days === 0 ? 'now' : days <= 14 ? 'soon' : days <= 
 const badge = (key, value, level) => `<span class="pill lv-${level}"><i></i>${t(key)} · ${value}</span>`;
 const riskBadge = item => badge('risk', t(item.risk), riskKey(item.risk));
 const urgencyBadge = item => badge('urgency', deadline(item.days), urgencyLevel(item.days));
+const pixelPlane = '<svg viewBox="0 0 16 12" shape-rendering="crispEdges" aria-hidden="true" focusable="false"><path fill="#8fb0d4" d="M7 1h3v2H7zM8 3h3v2H8zM7 7h3v2H7zM8 9h3v2H8zM1 2h2v3H1z"/><path fill="#e4eefb" d="M2 5h12v2H2zM14 6h1v1h-1z"/><path fill="#2f6fd0" d="M11 5h1v1h-1zM9 5h1v1H9zM13 5h1v1h-1z"/></svg>';
 const planeIcon = '<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false"><use href="#plane"/></svg>';
 const riskKey = risk => rank[risk] ? risk : 'medium';
 
@@ -447,7 +448,7 @@ function render() {
     <div class="runway" role="progressbar" aria-label="${t('audited')}" aria-valuemin="0" aria-valuemax="${items.length}" aria-valuenow="${audited}"
       style="--p:${items.length ? Math.round(audited / items.length * 100) : 0}%">
       <div class="runway-track"><div class="runway-fill ${animateEntrance ? 'grow' : ''}"></div></div>
-      <span class="runway-plane ${animateEntrance ? 'grow' : ''}">${planeIcon}</span></div></div>`;
+      <span class="runway-plane ${animateEntrance ? 'grow' : ''}">${pixelPlane}</span></div></div>`;
   // Group items by domain in the order domains.json lists them. Empty domains get no chip or section.
   const known = [...domains];
   if (items.some(item => domainKeyOf(item) === 'other')) known.push(otherDomain());
@@ -457,13 +458,18 @@ function render() {
   }).filter(group => group.all.length);
   state.selected = state.selected.filter(key => groups.some(group => group.domain.key === key));
   const chosen = groups.filter(group => (!state.selected.length || state.selected.includes(group.domain.key)) && group.shown.length);
+  // Domains stay as sections, but follow the sort too: the section holding the top (or lowest) priority item comes first.
+  const level = item => rank[item.risk] * 1000 - item.days;
+  const edge = group => state.sort === 'asc' ? Math.min(...group.shown.map(level)) : Math.max(...group.shown.map(level));
+  chosen.sort((g, h) => state.sort === 'asc' ? edge(g) - edge(h) : edge(h) - edge(g));
   const order = {next:0};
   document.querySelector('#checklist').innerHTML = `<h2 class="section-title">${t('checklist')}</h2>
     <div class="toolbar">${filterMenu(groups, items.length)}<div class="tools">
       <div class="tool sort-tool"><span class="tool-name">${t('sortBy')}</span><div class="sort-rig">
         <span class="arrow ${state.sort === 'desc' ? 'on' : ''}" title="${t('sortDesc')}"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v10M3.5 8 8 13l4.5-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
         <button type="button" class="toggle ${state.sort === 'asc' ? 'up' : ''}" data-action="sort" role="switch" aria-checked="${state.sort === 'asc'}" aria-label="${t('sortBy')}: ${t(state.sort === 'asc' ? 'sortAsc' : 'sortDesc')}"><i></i></button>
-        <span class="arrow ${state.sort === 'asc' ? 'on' : ''}" title="${t('sortAsc')}"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 14V4M3.5 8 8 3l4.5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div></div>
+        <span class="arrow ${state.sort === 'asc' ? 'on' : ''}" title="${t('sortAsc')}"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 14V4M3.5 8 8 3l4.5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>
+        <span class="lcd" aria-live="polite">&gt; ${t(state.sort === 'asc' ? 'sortAsc' : 'sortDesc')}</span></div>
       <div class="tool"><span class="tool-name">${t('hide')}</span><div class="sort-rig"><i class="lamp-dot ${state.hide ? 'on' : ''}"></i>
         <button type="button" class="toggle ${state.hide ? 'up' : ''}" data-action="hide" role="switch" aria-checked="${state.hide}" aria-label="${t('hide')}"><i></i></button></div></div>
       <button type="button" class="notebook" data-action="plan"><svg viewBox="0 0 40 48" aria-hidden="true" focusable="false"><rect x="6" y="3" width="30" height="42" rx="3" fill="#1d4f91" stroke="#0a1a2e" stroke-width="2"/><rect x="11" y="9" width="21" height="14" rx="1.5" fill="#fdfaf0"/><path d="M14 14h15M14 18h10" stroke="#8a93a0" stroke-width="1.4"/><g fill="#d7dee8" stroke="#0a1a2e" stroke-width="1.2"><circle cx="6" cy="10" r="2.4"/><circle cx="6" cy="19" r="2.4"/><circle cx="6" cy="28" r="2.4"/><circle cx="6" cy="37" r="2.4"/></g></svg>

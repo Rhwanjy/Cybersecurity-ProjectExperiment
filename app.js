@@ -358,7 +358,11 @@ function cockpit(counts, total, audited) {
   const crew = view === 'checklist' ? `<div class="cp-auditors"><p class="sticky"><span>${t('askAuditor')}</span><small>${t('crewSign')}</small></p>
     <div class="cp-bank">${[['', t('everyone'), state.items.length], ...auditors.map(who => [who.key, localized(who.name), counts[who.key] || 0])]
       .map(([key, name, count]) => sw(`data-action="auditor" data-id="${key}"`, countText(count), name, state.auditor === key)).join('')}</div></div>` : '';
-  return `<div class="cp-top"><div class="cp-bank">${pages}</div>${gauge}</div>${crew}`;
+  const mini = [['LAND',1],['TAXI',1],['NAV',1],['STRB',0]].map(([name, up]) => `<span class="deco-cell"><i class="mini-sw ${up ? 'up' : ''}"></i><em>${name}</em></span>`).join('');
+  const knobs = [['BRT','-50deg'],['VOL','35deg']].map(([name, rot]) => `<span class="deco-cell"><i class="knob" style="--r:${rot}"></i><em>${name}</em></span>`).join('');
+  const deco = `<div class="cp-deco" dir="ltr" aria-hidden="true"><div class="deco-group">${mini}</div><div class="deco-group">${knobs}</div>
+    <div class="deco-group leds"><span class="deco-cell"><i class="led g"></i><em>PWR</em></span><span class="deco-cell"><i class="led a"></i><em>FUEL</em></span><span class="deco-cell"><i class="led r"></i><em>WARN</em></span></div></div>`;
+  return `<div class="cp-top"><div class="cp-bank">${pages}</div>${deco}${gauge}</div>${crew}`;
 }
 
 function domainsCount(n) {

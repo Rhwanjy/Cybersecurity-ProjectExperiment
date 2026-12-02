@@ -2137,3 +2137,34 @@ html[lang=ar] .sticky small { font-size:13px; }
 #tabs .cp-auditors .cp-bank b { font-size:15px; }
 #tabs .cp-auditors .cp-bank { min-width:0; }
 @media(max-width:1000px) { #tabs .cp-auditors .cp-bank button { flex:1 1 140px; } }
+
+/* Panel in the site's navy so it sits with the sky, the statistics bar and the night view */
+#tabs {
+  background:linear-gradient(180deg,#2d5483,#1b3a60 55%,#122b49);
+  border-color:#0a1a2e;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 -2px 6px rgba(4,14,30,.55),0 14px 24px -12px rgba(7,25,52,.65);
+}
+.cp-auditors { border-top-color:#0a1a2e; box-shadow:0 -1px 0 rgba(255,255,255,.14); }
+#tabs button { background:linear-gradient(180deg,#0f2036,#09162a); border-color:#040c18; }
+
+/* Decorative switches, knobs and lamps that fill the top row */
+.cp-deco { display:flex; flex:1; align-items:flex-end; justify-content:center; gap:26px; min-width:0; padding:0 10px; }
+.deco-group { display:flex; gap:12px; padding:8px 12px 6px; background:rgba(4,14,30,.35); border:1px solid rgba(255,255,255,.1); border-radius:10px; box-shadow:inset 0 2px 5px rgba(0,0,0,.45); }
+.deco-cell { display:grid; justify-items:center; gap:5px; }
+.deco-cell em { font:700 8.5px var(--mono); font-style:normal; letter-spacing:.12em; color:#8fb0d4; }
+.mini-sw { position:relative; display:block; width:16px; height:30px; background:linear-gradient(90deg,#040c18,#16283f 50%,#040c18); border-radius:6px; }
+.mini-sw::after { content:""; position:absolute; inset-inline-start:3px; inset-block-end:3px; width:10px; height:13px; background:linear-gradient(90deg,#8795a5,#dfe7f0 45%,#7a8896); border-radius:3px; box-shadow:0 2px 3px rgba(0,0,0,.6); }
+.mini-sw.up::after { inset-block-end:14px; }
+.knob { position:relative; display:block; width:32px; height:32px; background:radial-gradient(circle at 35% 30%,#d9e2ec,#7d8b99 55%,#3a4655); border:2px solid #040c18; border-radius:50%; box-shadow:0 3px 5px rgba(0,0,0,.55); transform:rotate(var(--r)); }
+.knob::after { content:""; position:absolute; inset-inline-start:calc(50% - 1.5px); inset-block-start:3px; width:3px; height:10px; background:#0b1a2c; border-radius:2px; }
+.led { display:block; width:12px; height:12px; margin:9px 0 9px; border-radius:50%; border:2px solid #040c18; }
+.led.g { background:#3dff9a; box-shadow:0 0 9px 3px rgba(61,255,154,.7); }
+.led.a { background:#5a4210; }
+.led.r { background:#4a1218; }
+@media(max-width:980px) { .cp-deco { display:none; } }
+
+/* The orbiting plane turns pale at night so it stays visible */
+.emblem g[color] { transition:color .6s; }
+body.nightview .emblem g[color] { color:#e4eefb; }
+.cp-top { gap:26px; }
+.cp-deco { justify-content:space-evenly; }

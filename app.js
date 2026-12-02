@@ -45,7 +45,7 @@ const strings = {
   infoTitle:['Extra information','معلومات إضافية'],
   infoIntro:['Every domain, standard and control used by this checklist, with its definition and exact wording.','كل المجالات والمعايير والضوابط المستخدمة في هذه القائمة، مع تعريفها وصياغتها الحرفية.'],
   baggageTitle:['Baggage claim','استلام الأمتعة'], baggageSub:['Unpacking this ticket: its domain and its standard.','نفتح حقيبة هذا البند: مجاله ومعياره.'],
-  altitude:['Altitude','الارتفاع'], altShort:['ALT','ارتفاع'], feet:['ft','قدم'], crewSign:['— Your flight crew','— طاقم الرحلة'],
+  altitude:['Altitude','الارتفاع'], altShort:['ALT','ارتفاع'], feet:['ft','قدم'], crewSign:['— Your flight crew','— طاقم الرحلة'], outOrder:['OUT OF ORDER','معطّل'], outOrderSub:['Crew selection works on the Checklist page only.','اختيار الطاقم متاح في صفحة القائمة فقط.'],
   fullRef:['Open full reference','فتح المرجع الكامل'], definition:['Definition','التعريف'], standardCol:['Standard','المعيار'], controlCol:['Control','الضابط'],
   infoDomains:['Domains','المجالات'], infoStandards:['Standards and controls','المعايير والضوابط'],
   wording:['Exact wording','الصياغة الحرفية'], usedBy:['Used by items','البنود التي تستخدمه'], openSource:['Open source','فتح المصدر'],
@@ -357,7 +357,7 @@ function cockpit(counts, total, audited) {
     <div class="alt-read"><bdi>${feet.toLocaleString('en-US')}</bdi> <small>${t('feet')}</small></div></div>`;
   const crew = view === 'checklist' ? `<div class="cp-auditors"><p class="sticky"><span>${t('askAuditor')}</span><small>${t('crewSign')}</small></p>
     <div class="cp-bank">${[['', t('everyone'), state.items.length], ...auditors.map(who => [who.key, localized(who.name), counts[who.key] || 0])]
-      .map(([key, name, count]) => sw(`data-action="auditor" data-id="${key}"`, '', name, state.auditor === key)).join('')}</div></div>` : '';
+      .map(([key, name, count]) => sw(`data-action="auditor" data-id="${key}"`, '', name, state.auditor === key)).join('')}</div></div>` : `<div class="cp-auditors cp-off"><p class="oo-note"><b>${t('outOrder')}</b><span>${t('outOrderSub')}</span></p></div>`;
   const mini = [['LAND',1],['TAXI',1],['NAV',1],['STRB',0]].map(([name, up]) => `<span class="deco-cell"><i class="mini-sw ${up ? 'up' : ''}"></i><em>${name}</em></span>`).join('');
   const knobs = [['BRT','-50deg'],['VOL','35deg']].map(([name, rot]) => `<span class="deco-cell"><i class="knob" style="--r:${rot}"></i><em>${name}</em></span>`).join('');
   const deco = `<div class="cp-deco" dir="ltr" aria-hidden="true"><div class="deco-group">${mini}</div><div class="deco-group">${knobs}</div>

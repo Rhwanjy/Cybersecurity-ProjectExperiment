@@ -360,7 +360,7 @@ function cockpit(counts, total, audited) {
   const bank = [['', t('everyone')], ...auditors.map(who => [who.key, localized(who.name)])]
     .map(([key, name]) => sw(`data-action="auditor" data-id="${key}"${off ? ' disabled tabindex="-1"' : ''}`, '', name, !off && state.auditor === key)).join('');
   const crew = `<div class="cp-auditors${off ? ' cp-off' : ''}"><p class="sticky"><span>${t('askAuditor')}</span><small>${t('crewSign')}</small></p>
-    <div class="cp-bank">${bank}</div>${off ? `<p class="oo-note" role="status"><b>${t('outOrder')}</b><span>${t('outOrderSub')}</span></p>` : ''}</div>`;
+    <div class="cp-bank">${bank}${off ? `<p class="oo-note" role="status"><b>${t('outOrder')}</b><span>${t('outOrderSub')}</span></p>` : ''}</div></div>`;
   const mini = [['LAND',1],['TAXI',1],['NAV',1],['STRB',0]].map(([name, up]) => `<span class="deco-cell"><i class="mini-sw ${up ? 'up' : ''}"></i><em>${name}</em></span>`).join('');
   const knobs = [['BRT','-50deg'],['VOL','35deg']].map(([name, rot]) => `<span class="deco-cell"><i class="knob" style="--r:${rot}"></i><em>${name}</em></span>`).join('');
   const deco = `<div class="cp-deco" dir="ltr" aria-hidden="true"><div class="deco-group">${mini}</div><div class="deco-group">${knobs}</div>
@@ -442,13 +442,13 @@ function render() {
   // Numeric deadlines and risk enums make sorting independent of display language.
   const teamGaps = gapList(state.items);
   const metrics = ['total','open','progress','closed'].map(key => [key, key === 'total' ? items.length : items.filter(item => statusOf(item) === key).length]);
-  document.querySelector('#summary').innerHTML = `${deskScene(counts)}<div class="metrics">
+  document.querySelector('#summary').innerHTML = `${deskScene(counts)}<div class="status-panel"><div class="metrics">
     ${metrics.map(([key,count])=>`<div class="metric ${outcomeClass(key)}"><span>${t(key)}</span><strong data-count="${count}">${count}</strong></div>`).join('')}
     </div><div class="progress"><span>${t('audited')} <bdi>${audited} / ${items.length}</bdi></span>
     <div class="runway" role="progressbar" aria-label="${t('audited')}" aria-valuemin="0" aria-valuemax="${items.length}" aria-valuenow="${audited}"
       style="--p:${items.length ? Math.round(audited / items.length * 100) : 0}%">
       <div class="runway-track"><div class="runway-fill ${animateEntrance ? 'grow' : ''}"></div></div>
-      <span class="runway-plane ${animateEntrance ? 'grow' : ''}">${pixelPlane}</span></div></div>`;
+      <span class="runway-plane ${animateEntrance ? 'grow' : ''}">${pixelPlane}</span></div></div></div>`;
   // Group items by domain in the order domains.json lists them. Empty domains get no chip or section.
   const known = [...domains];
   if (items.some(item => domainKeyOf(item) === 'other')) known.push(otherDomain());

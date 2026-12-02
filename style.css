@@ -2277,3 +2277,16 @@ html[lang=ar] .progress { letter-spacing:normal; text-transform:none; font-size:
 .runway-plane svg { animation:pixel-bob 1.2s steps(2) infinite; }
 @keyframes pixel-bob { 50% { transform:translateY(-3px); } }
 @media(prefers-reduced-motion:reduce) { .runway-plane svg { animation:none; } }
+
+/* One panel for the counts and the progress bar */
+.status-panel { position:relative; z-index:1; padding:12px 14px 12px; background:linear-gradient(180deg,#2d5483,#1b3a60 55%,#122b49); border:2px solid #0a1a2e; border-radius:18px; box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 -2px 6px rgba(4,14,30,.55),var(--shadow-lift); }
+.status-panel::before,.status-panel::after,.toolbar::before,.toolbar::after { content:""; position:absolute; inset-block-start:7px; width:7px; height:7px; border-radius:50%; background:radial-gradient(circle at 35% 30%,#cdd6e0,#5d6b7b 70%); box-shadow:0 1px 1px rgba(0,0,0,.6); }
+.status-panel::before,.toolbar::before { inset-inline-start:7px; }
+.status-panel::after,.toolbar::after { inset-inline-end:7px; }
+.status-panel .metrics { padding:0; background:none; border:0; box-shadow:none; border-radius:0; }
+.status-panel .metrics::before,.status-panel .metrics::after { display:none; }
+.status-panel .progress { margin:6px 5px 0; padding:8px 12px; background:rgba(4,14,30,.35); border:1px solid rgba(255,255,255,.1); border-radius:10px; box-shadow:inset 0 2px 5px rgba(0,0,0,.45); }
+
+/* Out-of-order paper centered over the four auditor switches (the 2nd to 5th of five equal columns) */
+.cp-off .cp-bank { position:relative; }
+.oo-note { inset-block-start:50%; inset-inline-start:60%; max-width:76%; }

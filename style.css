@@ -2178,10 +2178,16 @@ body.nightview .emblem g[color] { color:#e4eefb; }
 .pop-card .stub-clause { font-size:13px; padding:4px 10px; }
 .pop-actions { margin:14px 0 0; }
 
-/* Auditor bank is switched off on the Extra information page */
-.cp-off { display:flex; justify-content:center; align-items:center; min-height:88px; padding:14px 0 6px; }
-.oo-note { display:grid; gap:4px; justify-items:center; margin:0; padding:12px 30px 12px; max-width:420px; text-align:center; color:#2a2a2a; background:#fdfaf0; border:1px solid #d9d2b8; box-shadow:0 6px 12px rgba(0,0,0,.4); transform:rotate(-3.5deg); position:relative; }
+/* Auditor bank stays in place on the Extra information page, dimmed, with a paper taped across it */
+.cp-off { position:relative; }
+.cp-off .cp-bank button { filter:saturate(.4) brightness(.7); pointer-events:none; cursor:default; }
+.cp-off .sticky { opacity:.75; }
+.oo-note { position:absolute; inset-block-start:50%; inset-inline-start:50%; z-index:2; display:grid; gap:4px; justify-items:center; margin:0; padding:12px 30px; width:max-content; max-width:80%; text-align:center; color:#2a2a2a; background:#fdfaf0; border:1px solid #d9d2b8; box-shadow:0 8px 16px rgba(0,0,0,.5); transform:translate(-50%,-50%) rotate(-3.5deg); }
+html[dir=rtl] .oo-note { transform:translate(50%,-50%) rotate(-3.5deg); }
 .oo-note::before { content:""; position:absolute; inset-block-start:-9px; inset-inline-start:calc(50% - 38px); width:76px; height:18px; background:rgba(255,236,160,.8); transform:rotate(2deg); }
 .oo-note b { font:800 22px var(--mono); letter-spacing:.14em; color:#c4202f; border:3px solid #c4202f; padding:2px 12px; transform:rotate(-2deg); }
 .oo-note span { font-size:12.5px; color:#555; }
 html[lang=ar] .oo-note b { letter-spacing:normal; font-family:inherit; }
+.oo-note { padding:8px 20px; }
+.oo-note span { display:none; }
+.oo-note b { font-size:20px; }

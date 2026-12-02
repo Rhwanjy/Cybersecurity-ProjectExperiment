@@ -355,9 +355,11 @@ function cockpit(counts, total, audited) {
       <g class="g-ticks">${ticks}</g><text x="60" y="84" text-anchor="middle" class="g-label">${t('altShort')}</text>
       <line x1="60" y1="60" x2="60" y2="22" class="g-needle" style="transform:rotate(${deg}deg);transform-origin:60px 60px"/><circle cx="60" cy="60" r="4" class="g-hub"/></svg>
     <div class="alt-read"><bdi>${feet.toLocaleString('en-US')}</bdi> <small>${t('feet')}</small></div></div>`;
-  const crew = view === 'checklist' ? `<div class="cp-auditors"><p class="sticky"><span>${t('askAuditor')}</span><small>${t('crewSign')}</small></p>
-    <div class="cp-bank">${[['', t('everyone'), state.items.length], ...auditors.map(who => [who.key, localized(who.name), counts[who.key] || 0])]
-      .map(([key, name, count]) => sw(`data-action="auditor" data-id="${key}"`, '', name, state.auditor === key)).join('')}</div></div>` : `<div class="cp-auditors cp-off"><p class="oo-note"><b>${t('outOrder')}</b><span>${t('outOrderSub')}</span></p></div>`;
+  const off = view !== 'checklist';
+  const bank = [['', t('everyone')], ...auditors.map(who => [who.key, localized(who.name)])]
+    .map(([key, name]) => sw(`data-action="auditor" data-id="${key}"${off ? ' disabled tabindex="-1"' : ''}`, '', name, !off && state.auditor === key)).join('');
+  const crew = `<div class="cp-auditors${off ? ' cp-off' : ''}"><p class="sticky"><span>${t('askAuditor')}</span><small>${t('crewSign')}</small></p>
+    <div class="cp-bank">${bank}</div>${off ? `<p class="oo-note" role="status"><b>${t('outOrder')}</b><span>${t('outOrderSub')}</span></p>` : ''}</div>`;
   const mini = [['LAND',1],['TAXI',1],['NAV',1],['STRB',0]].map(([name, up]) => `<span class="deco-cell"><i class="mini-sw ${up ? 'up' : ''}"></i><em>${name}</em></span>`).join('');
   const knobs = [['BRT','-50deg'],['VOL','35deg']].map(([name, rot]) => `<span class="deco-cell"><i class="knob" style="--r:${rot}"></i><em>${name}</em></span>`).join('');
   const deco = `<div class="cp-deco" dir="ltr" aria-hidden="true"><div class="deco-group">${mini}</div><div class="deco-group">${knobs}</div>

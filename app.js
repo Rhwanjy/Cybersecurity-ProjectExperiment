@@ -344,7 +344,7 @@ function cockpit(counts, total, audited) {
   const share = total ? audited / total : 0;
   const feet = Math.round(share * 35000 / 100) * 100;
   const deg = -135 + share * 270;
-  const sw = (attrs, small, name, on) => `<button type="button" ${attrs} aria-pressed="${on}"><i class="tab-lamp" aria-hidden="true"></i><span><small>${small}</small><b>${name}</b></span><i class="tab-lever" aria-hidden="true"></i></button>`;
+  const sw = (attrs, small, name, on) => `<button type="button" ${attrs} aria-pressed="${on}"><i class="tab-lamp" aria-hidden="true"></i><span>${small ? `<small>${small}</small>` : ''}<b>${name}</b></span><i class="tab-lever" aria-hidden="true"></i></button>`;
   const pages = ['checklist','info'].map(key => sw(`data-action="tab" data-id="${key}"`, t(key === 'info' ? 'tabInfoSub' : 'tabChecklistSub'), t(key === 'info' ? 'tabInfo' : 'tabChecklist'), view === key)).join('');
   const ticks = Array.from({length:10}, (_, i) => {
     const r = (-135 + i * 30) * Math.PI / 180, c = n => (60 + n * Math.sin(r)).toFixed(1), d = n => (60 - n * Math.cos(r)).toFixed(1);
@@ -357,7 +357,7 @@ function cockpit(counts, total, audited) {
     <div class="alt-read"><bdi>${feet.toLocaleString('en-US')}</bdi> <small>${t('feet')}</small></div></div>`;
   const crew = view === 'checklist' ? `<div class="cp-auditors"><p class="sticky"><span>${t('askAuditor')}</span><small>${t('crewSign')}</small></p>
     <div class="cp-bank">${[['', t('everyone'), state.items.length], ...auditors.map(who => [who.key, localized(who.name), counts[who.key] || 0])]
-      .map(([key, name, count]) => sw(`data-action="auditor" data-id="${key}"`, countText(count), name, state.auditor === key)).join('')}</div></div>` : '';
+      .map(([key, name, count]) => sw(`data-action="auditor" data-id="${key}"`, '', name, state.auditor === key)).join('')}</div></div>` : '';
   const mini = [['LAND',1],['TAXI',1],['NAV',1],['STRB',0]].map(([name, up]) => `<span class="deco-cell"><i class="mini-sw ${up ? 'up' : ''}"></i><em>${name}</em></span>`).join('');
   const knobs = [['BRT','-50deg'],['VOL','35deg']].map(([name, rot]) => `<span class="deco-cell"><i class="knob" style="--r:${rot}"></i><em>${name}</em></span>`).join('');
   const deco = `<div class="cp-deco" dir="ltr" aria-hidden="true"><div class="deco-group">${mini}</div><div class="deco-group">${knobs}</div>
@@ -561,6 +561,30 @@ reducedMotion.addEventListener?.('change', syncFlight);
 syncFlight();
 
 // Native dialog supplies modal focus handling and Escape-to-close.
+// Baggage-claim pop-up: the domain bag (closed) and the standard bag (open) side by side, with a belt of bags underneath.
+function showInfo(item) {
+  if (!item) return;
+  const domain = domains.find(d => d.key === domainKeyOf(item)) || otherDomain();
+  const ref = item.standard || {}, url = webUrl(ref.url);
+  const bag = open => `<svg viewBox="0 0 58 46" aria-hidden="true" focusable="false"><rect x="5" y="14" width="48" height="29" rx="6" fill="${open ? '#2f6fd0' : '#c9822f'}" stroke="#0b2a4a" stroke-width="2.5"/>
+    <path d="M21 14v-4a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v4" fill="none" stroke="#0b2a4a" stroke-width="2.5"/>
+    ${open ? '<path d="M5 20 29 8l24 12" fill="#ffd36b" stroke="#0b2a4a" stroke-width="2.5" stroke-linejoin="round"/>' : '<rect x="5" y="24" width="48" height="5" fill="#ffd36b" stroke="#0b2a4a" stroke-width="2"/>'}</svg>`;
+  const belt = Array.from({length:16}, (_, i) => bag(i % 3 === 1)).join('');
+  dialog(t('baggageTitle'), `<p class="muted baggage-sub">${t('baggageSub')}</p>
+    <div class="info-pop">
+      <article class="pop-card bag-closed"><small>${t('domain')}</small>
+        <div class="dname"><span class="gate" aria-hidden="true">${domainIcon(domain.key)}</span><h3>${localized(domain.name)}</h3></div>
+        ${domain.description ? `<p>${localized(domain.description)}</p>` : ''}</article>
+      <article class="pop-card bag-open"><small>${t('standard')}</small>
+        <h3>${localized(ref.name || {})}</h3><span class="stub-clause"><bdi>${escape(ref.clause || '')}</bdi></span>
+        ${ref.excerpt ? `<blockquote class="preserve"><bdi>${localized(ref.excerpt)}</bdi></blockquote>` : ''}
+        <p><span class="tag">${t(ref.type || 'unverified')}</span></p>
+        ${url ? `<p><a href="${escape(url)}" target="_blank" rel="noopener noreferrer">${t('openSource')}</a></p>` : ''}</article>
+    </div>
+    <div class="belt" aria-hidden="true"><div class="belt-track">${belt}${belt}</div></div>
+    <p class="pop-actions">${button('fullinfo','fullRef',item.id)}</p>`, 'info');
+}
+
 function dialog(title, content, kind = '') {
   modal.dataset.kind = kind;
   modal.innerHTML = `<div class="row"><h2 id="dialog-title">${title}</h2>${button('close','close')}</div>${content}`;

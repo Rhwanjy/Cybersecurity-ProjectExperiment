@@ -2168,3 +2168,12 @@ html[lang=ar] .sticky small { font-size:13px; }
 body.nightview .emblem g[color] { color:#e4eefb; }
 .cp-top { gap:26px; }
 .cp-deco { justify-content:space-evenly; }
+
+/* Keep the whole lamp group inside the panel: let the decorations shrink instead of clipping */
+.cp-deco { flex:1 1 0; gap:12px; padding:0 4px; overflow:hidden; }
+.deco-group { gap:9px; padding:8px 9px 6px; flex:none; }
+@media(max-width:1180px) { .led-wide, .cp-deco .deco-group:nth-child(2) { display:none; } }
+.deco-group { gap:8px; padding:8px 8px 6px; }
+@media(max-width:1060px) { .cp-deco .deco-group:nth-child(1) { display:none; } }
+.pop-card .stub-clause { font-size:13px; padding:4px 10px; }
+.pop-actions { margin:14px 0 0; }

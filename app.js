@@ -45,6 +45,7 @@ const strings = {
   infoTitle:['Extra information','معلومات إضافية'],
   infoIntro:['Every domain, standard and control used by this checklist, with its definition and exact wording.','كل المجالات والمعايير والضوابط المستخدمة في هذه القائمة، مع تعريفها وصياغتها الحرفية.'],
   baggageTitle:['Baggage claim','استلام الأمتعة'], baggageSub:['Unpacking this ticket: its domain and its standard.','نفتح حقيبة هذا البند: مجاله ومعياره.'],
+  altitude:['Altitude','الارتفاع'], altShort:['ALT','ارتفاع'], feet:['ft','قدم'], crewSign:['— Your flight crew','— طاقم الرحلة'],
   fullRef:['Open full reference','فتح المرجع الكامل'], definition:['Definition','التعريف'], standardCol:['Standard','المعيار'], controlCol:['Control','الضابط'],
   infoDomains:['Domains','المجالات'], infoStandards:['Standards and controls','المعايير والضوابط'],
   wording:['Exact wording','الصياغة الحرفية'], usedBy:['Used by items','البنود التي تستخدمه'], openSource:['Open source','فتح المصدر'],
@@ -332,13 +333,32 @@ function person(auditor, pop, viewBox = '0 0 140 170') {
 function deskScene(counts) {
   const chosen = auditors.find(person => person.key === state.auditor);
   const pop = animateCards || animateEntrance;
-  const chips = [['', t('everyone'), state.items.length], ...auditors.map(person => [person.key, localized(person.name), counts[person.key] || 0])]
-    .map(([key, name, count]) => `<button type="button" data-action="auditor" data-id="${key}" aria-pressed="${state.auditor === key}">${name}<span class="chip-count">${count}</span></button>`).join('');
   const bubble = chosen ? (state.lang === 'ar'
     ? `أهلًا، أنا ${localized(chosen.name)} — ${countText(counts[chosen.key] || 0)} على مكتبي.`
     : `Hi, I’m ${localized(chosen.name)} — ${countText(counts[chosen.key] || 0)} on my desk.`) : '';
-  return `<div class="desk-pick"><h2>${t('askAuditor')}</h2><div class="auditor-chips" role="group" aria-label="${t('askAuditor')}">${chips}</div></div>
-    <div class="stage ${chosen ? 'solo' : ''}" aria-hidden="true">${chosen ? person(chosen, pop) + `<p class="bubble">${bubble}</p>` : auditors.map(person_ => person(person_, pop)).join('')}</div>`;
+  return `<div class="stage ${chosen ? 'solo' : ''}" aria-hidden="true">${chosen ? person(chosen, pop) + `<p class="bubble">${bubble}</p>` : auditors.map(person_ => person(person_, pop)).join('')}</div>`;
+}
+
+// One cockpit panel: page switches and the altimeter on top, the auditor switches under a pilots' sticky note.
+function cockpit(counts, total, audited) {
+  const share = total ? audited / total : 0;
+  const feet = Math.round(share * 35000 / 100) * 100;
+  const deg = -135 + share * 270;
+  const sw = (attrs, small, name, on) => `<button type="button" ${attrs} aria-pressed="${on}"><i class="tab-lamp" aria-hidden="true"></i><span><small>${small}</small><b>${name}</b></span><i class="tab-lever" aria-hidden="true"></i></button>`;
+  const pages = ['checklist','info'].map(key => sw(`data-action="tab" data-id="${key}"`, t(key === 'info' ? 'tabInfoSub' : 'tabChecklistSub'), t(key === 'info' ? 'tabInfo' : 'tabChecklist'), view === key)).join('');
+  const ticks = Array.from({length:10}, (_, i) => {
+    const r = (-135 + i * 30) * Math.PI / 180, c = n => (60 + n * Math.sin(r)).toFixed(1), d = n => (60 - n * Math.cos(r)).toFixed(1);
+    return `<line x1="${c(44)}" y1="${d(44)}" x2="${c(50)}" y2="${d(50)}"/><text x="${c(35)}" y="${(Number(d(35)) + 3.5).toFixed(1)}" text-anchor="middle">${i}</text>`;
+  }).join('');
+  const gauge = `<div class="gauge" role="img" aria-label="${t('altitude')}: ${feet.toLocaleString('en-US')} ${t('feet')}">
+    <svg viewBox="0 0 120 120" aria-hidden="true" focusable="false"><circle cx="60" cy="60" r="57" class="g-bezel"/><circle cx="60" cy="60" r="50" class="g-face"/>
+      <g class="g-ticks">${ticks}</g><text x="60" y="84" text-anchor="middle" class="g-label">${t('altShort')}</text>
+      <line x1="60" y1="60" x2="60" y2="22" class="g-needle" style="transform:rotate(${deg}deg);transform-origin:60px 60px"/><circle cx="60" cy="60" r="4" class="g-hub"/></svg>
+    <div class="alt-read"><bdi>${feet.toLocaleString('en-US')}</bdi> <small>${t('feet')}</small></div></div>`;
+  const crew = view === 'checklist' ? `<div class="cp-auditors"><p class="sticky"><span>${t('askAuditor')}</span><small>${t('crewSign')}</small></p>
+    <div class="cp-bank">${[['', t('everyone'), state.items.length], ...auditors.map(who => [who.key, localized(who.name), counts[who.key] || 0])]
+      .map(([key, name, count]) => sw(`data-action="auditor" data-id="${key}"`, countText(count), name, state.auditor === key)).join('')}</div></div>` : '';
+  return `<div class="cp-top"><div class="cp-bank">${pages}</div>${gauge}</div>${crew}`;
 }
 
 function domainsCount(n) {
@@ -395,7 +415,14 @@ function render() {
     <p>${t('intro')}</p></div><div class="switch" dir="ltr">
     <button lang="en" data-action="lang" data-id="en" aria-pressed="${state.lang==='en'}">English</button>
     <button lang="ar" data-action="lang" data-id="ar" aria-pressed="${state.lang==='ar'}">العربية</button></div>`;
-  document.querySelector('#tabs').innerHTML = ['checklist','info'].map(key => `<button type="button" data-action="tab" data-id="${key}" aria-pressed="${view === key}"><i class="tab-lamp" aria-hidden="true"></i><span><small>${t(key === 'info' ? 'tabInfoSub' : 'tabChecklistSub')}</small><b>${t(key === 'info' ? 'tabInfo' : 'tabChecklist')}</b></span><i class="tab-lever" aria-hidden="true"></i></button>`).join('');
+  document.body.classList.toggle('nightview', view === 'info');
+  // The cockpit panel and the statistics follow the chosen auditor; the action plan always covers the whole team.
+  const items = state.auditor ? state.items.filter(item => item.auditor === state.auditor) : state.items;
+  const counts = {};
+  for (const item of state.items) counts[item.auditor] = (counts[item.auditor] || 0) + 1;
+  // The runway fills for any recorded result, since each one means the item has been audited.
+  const audited = items.filter(item => statusOf(item) !== 'open').length;
+  document.querySelector('#tabs').innerHTML = cockpit(counts, items.length, audited);
   if (view === 'info') {
     document.querySelector('#summary').innerHTML = '';
     document.querySelector('#checklist').innerHTML = infoPage();
@@ -405,12 +432,6 @@ function render() {
     highlightScroll = false;
     return;
   }
-  // Statistics, sections and the domain menu follow the chosen auditor; the action plan always covers the whole team.
-  const items = state.auditor ? state.items.filter(item => item.auditor === state.auditor) : state.items;
-  const counts = {};
-  for (const item of state.items) counts[item.auditor] = (counts[item.auditor] || 0) + 1;
-  // The runway fills for any recorded result, since each one means the item has been audited.
-  const audited = items.filter(item => statusOf(item) !== 'open').length;
   // Numeric deadlines and risk enums make sorting independent of display language.
   const teamGaps = gapList(state.items);
   const metrics = ['total','open','progress','closed'].map(key => [key, key === 'total' ? items.length : items.filter(item => statusOf(item) === key).length]);

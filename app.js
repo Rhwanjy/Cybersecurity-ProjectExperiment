@@ -383,7 +383,7 @@ function filterMenu(groups, total) {
     ${state.selected.includes(domain.key) ? 'checked' : ''}><span class="menu-icon" aria-hidden="true">${domainIcon(domain.key)}</span><span class="menu-text">${localized(domain.name)}</span><span class="chip-count">${all.length}</span></label>`).join('');
   return `<div class="filter-menu"><button type="button" class="menu-toggle" data-action="menu" aria-haspopup="true"
     aria-expanded="${filterOpen}" aria-controls="domain-menu"><span class="menu-label">${t('filterBy')}</span>
-    <span class="menu-value">${domainSummary(groups)}</span>
+    <span class="menu-value"><b aria-hidden="true">&gt;</b> ${domainSummary(groups)}<i class="cursor" aria-hidden="true"></i></span>
     <svg class="chev" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     <div class="menu" id="domain-menu" role="group" aria-label="${t('filterBy')}" ${filterOpen ? '' : 'hidden'}>
       <label class="menu-row"><input type="checkbox" data-domain-all ${state.selected.length ? '' : 'checked'}><span class="menu-text">${t('allDomains')}</span>
@@ -460,10 +460,14 @@ function render() {
   const order = {next:0};
   document.querySelector('#checklist').innerHTML = `<h2 class="section-title">${t('checklist')}</h2>
     <div class="toolbar">${filterMenu(groups, items.length)}<div class="tools">
-      <label class="inline sort"><span>${t('sortBy')}</span><select id="sort" aria-label="${t('sortBy')}">
-        ${[['desc','sortDesc'],['asc','sortAsc']].map(([v,k]) => `<option value="${v}" ${state.sort === v ? 'selected' : ''}>${t(k)}</option>`).join('')}</select></label>
-      <label class="inline"><input type="checkbox" id="hide" ${state.hide?'checked':''}>${t('hide')}</label>
-      <button type="button" data-action="plan">${t('plan')}<span class="chip-count">${teamGaps.length}</span></button>
+      <div class="tool sort-tool"><span class="tool-name">${t('sortBy')}</span><div class="sort-rig">
+        <span class="arrow ${state.sort === 'desc' ? 'on' : ''}" title="${t('sortDesc')}"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v10M3.5 8 8 13l4.5-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        <button type="button" class="toggle ${state.sort === 'asc' ? 'up' : ''}" data-action="sort" role="switch" aria-checked="${state.sort === 'asc'}" aria-label="${t('sortBy')}: ${t(state.sort === 'asc' ? 'sortAsc' : 'sortDesc')}"><i></i></button>
+        <span class="arrow ${state.sort === 'asc' ? 'on' : ''}" title="${t('sortAsc')}"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 14V4M3.5 8 8 3l4.5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div></div>
+      <div class="tool"><span class="tool-name">${t('hide')}</span><div class="sort-rig"><i class="lamp-dot ${state.hide ? 'on' : ''}"></i>
+        <button type="button" class="toggle ${state.hide ? 'up' : ''}" data-action="hide" role="switch" aria-checked="${state.hide}" aria-label="${t('hide')}"><i></i></button></div></div>
+      <button type="button" class="notebook" data-action="plan"><svg viewBox="0 0 40 48" aria-hidden="true" focusable="false"><rect x="6" y="3" width="30" height="42" rx="3" fill="#1d4f91" stroke="#0a1a2e" stroke-width="2"/><rect x="11" y="9" width="21" height="14" rx="1.5" fill="#fdfaf0"/><path d="M14 14h15M14 18h10" stroke="#8a93a0" stroke-width="1.4"/><g fill="#d7dee8" stroke="#0a1a2e" stroke-width="1.2"><circle cx="6" cy="10" r="2.4"/><circle cx="6" cy="19" r="2.4"/><circle cx="6" cy="28" r="2.4"/><circle cx="6" cy="37" r="2.4"/></g></svg>
+        <span class="nb-text">${t('plan')}</span><span class="nb-count">${teamGaps.length}</span></button>
 </div></div>
     ${chosen.map(group => domainGroup(group, order)).join('') || `<p class="card muted">${t(items.length ? 'noMatch' : state.auditor ? 'noAuditorItems' : 'empty')}</p>`}`;
   if (animateEntrance && !reducedMotion.matches) flipCounters();
@@ -619,6 +623,8 @@ document.addEventListener('click', event => {
     case 'menu': setMenu(!filterOpen); break;
     case 'auditor': state.auditor = id; animateCards = true; refocus = `button[data-action="auditor"][data-id="${id}"]`; save(); break;
     case 'plan': showPlan(); break;
+    case 'sort': state.sort = state.sort === 'asc' ? 'desc' : 'asc'; animateCards = true; refocus = 'button[data-action="sort"]'; save(); break;
+    case 'hide': state.hide = !state.hide; refocus = 'button[data-action="hide"]'; save(); break;
     case 'tab': setView(id); break;
     case 'info': showInfo(item); break;
     case 'fullinfo':

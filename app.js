@@ -274,7 +274,7 @@ const domainIcons = {
   asset:'<path d="m12 3 8 4.5v9L12 21l-8-4.5v-9Z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/>',
   incident:'<path d="M6 19v-6a6 6 0 0 1 12 0v6M4 19h16"/><path d="M12 3v2M4.5 6l1.4 1.4M19.5 6l-1.4 1.4"/>',
   data:'<ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"/>',
-  vendor:'<path d="M3 11l5-4 3 2 3-2 7 5-4 5-3-1-2 2-3-2-2 2-4-4Z"/>',
+  vendor:'<path d="M2 6.5h11v10H2z"/><path d="M13 9.5h4l3.5 3.5v3.5H13"/><circle cx="6.5" cy="17.5" r="1.9"/><circle cx="16.5" cy="17.5" r="1.9"/>',
   training:'<path d="m2 9 10-5 10 5-10 5Z"/><path d="M6 11.5V16c0 1.5 2.7 3 6 3s6-1.5 6-3v-4.5M22 9v6"/>',
   aircraft:'<path d="M21 3 3 10l6 3 3 6Z"/><path d="m9 13 5-5"/>',
   application:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M7 6.5h.01M10 6.5h.01"/>',
@@ -395,12 +395,7 @@ function render() {
     <p>${t('intro')}</p></div><div class="switch" dir="ltr">
     <button lang="en" data-action="lang" data-id="en" aria-pressed="${state.lang==='en'}">English</button>
     <button lang="ar" data-action="lang" data-id="ar" aria-pressed="${state.lang==='ar'}">العربية</button></div>`;
-  const tabIcons = {
-    checklist:'<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18h18M4 15l3-6 3 2 8-5 2 3-8 6-8 3Z"/></svg>',
-    info:'<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5Z"/></svg>'
-  };
-  document.body.classList.toggle('nightview', view === 'info');
-  document.querySelector('#tabs').innerHTML = ['checklist','info'].map(key => `<button type="button" data-action="tab" data-id="${key}" aria-pressed="${view === key}">${tabIcons[key]}<span><small>${t(key === 'info' ? 'tabInfoSub' : 'tabChecklistSub')}</small><b>${t(key === 'info' ? 'tabInfo' : 'tabChecklist')}</b></span></button>`).join('');
+  document.querySelector('#tabs').innerHTML = ['checklist','info'].map(key => `<button type="button" data-action="tab" data-id="${key}" aria-pressed="${view === key}"><i class="tab-lamp" aria-hidden="true"></i><span><small>${t(key === 'info' ? 'tabInfoSub' : 'tabChecklistSub')}</small><b>${t(key === 'info' ? 'tabInfo' : 'tabChecklist')}</b></span><i class="tab-lever" aria-hidden="true"></i></button>`).join('');
   if (view === 'info') {
     document.querySelector('#summary').innerHTML = '';
     document.querySelector('#checklist').innerHTML = infoPage();

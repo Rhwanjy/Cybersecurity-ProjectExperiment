@@ -75,10 +75,10 @@
         <g transform="rotate(-18 110 100)">
           <use href="#orbit" class="orbit-ring"/>
           <!-- Far half of the orbit: the plane is drawn under the globe and hidden when it passes behind it. -->
-          <g color="#0b2a4a" opacity=".55">
+          <g color="#0b2a4a" opacity="1">
             <use href="#plane" width="26" height="26" x="-13" y="-13"/>
             <animateMotion dur="14s" repeatCount="indefinite" rotate="auto"><mpath href="#orbit"/></animateMotion>
-            <animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" values=".55;0" keyTimes="0;.5"/>
+            <animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" values="1;0" keyTimes="0;.5"/>
           </g>
         </g>
         <circle cx="110" cy="100" r="56" fill="url(#globeFill)"/>

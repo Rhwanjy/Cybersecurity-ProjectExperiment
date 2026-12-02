@@ -1893,7 +1893,7 @@ dialog { overscroll-behavior:contain; }
   inset-inline-start:0;
   display:flex;
   width:max-content;
-  animation:belt 16s linear infinite;
+  animation:belt 60s linear infinite;
 }
 .belt-track svg { flex:none; width:58px; height:46px; margin-inline-end:70px; }
 @keyframes belt { to { transform:translateX(-50%); } }

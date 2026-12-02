@@ -33,7 +33,7 @@ const strings = {
   loadError:['Could not load the checklist. Refresh to try again.','تعذّر تحميل القائمة. أعد تحميل الصفحة للمحاولة مرة أخرى.'],
   storageError:['Browser storage is unavailable. Changes will only last while this page is open.','تخزين المتصفح غير متاح. تستمر التغييرات ما دامت هذه الصفحة مفتوحة.'],
   allDomains:['All domains','كل المجالات'], filterBy:['Filter by domain','التصفية حسب المجال'],
-  askAuditor:['Who would you like to assist you today?','مَن تودّ أن يساعدك اليوم؟'], everyone:['Whole team','الفريق كله'],
+  askAuditor:['Who would you like to assist you today?','مَن تودّ أن يساعدك اليوم؟'], everyone:['Whole Team','الفريق كله'],
   auditorTag:['Auditor','المدقق'], noAuditorItems:['No items are assigned to this auditor yet.','لا توجد بنود مُسندة لهذا المدقق بعد.'],
   other:['Other','أخرى'],
   noMatch:['No items in the selected domains match the current view.','لا توجد بنود مطابقة في المجالات المحددة.'],
@@ -566,10 +566,16 @@ function showInfo(item) {
   if (!item) return;
   const domain = domains.find(d => d.key === domainKeyOf(item)) || otherDomain();
   const ref = item.standard || {}, url = webUrl(ref.url);
-  const bag = open => `<svg viewBox="0 0 58 46" aria-hidden="true" focusable="false"><rect x="5" y="14" width="48" height="29" rx="6" fill="${open ? '#2f6fd0' : '#c9822f'}" stroke="#0b2a4a" stroke-width="2.5"/>
-    <path d="M21 14v-4a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v4" fill="none" stroke="#0b2a4a" stroke-width="2.5"/>
-    ${open ? '<path d="M5 20 29 8l24 12" fill="#ffd36b" stroke="#0b2a4a" stroke-width="2.5" stroke-linejoin="round"/>' : '<rect x="5" y="24" width="48" height="5" fill="#ffd36b" stroke="#0b2a4a" stroke-width="2"/>'}</svg>`;
-  const belt = Array.from({length:16}, (_, i) => bag(i % 3 === 1)).join('');
+  const O = 'stroke="#0b2a4a" stroke-width="2.5" stroke-linejoin="round"';
+  const bags = [
+    `<rect x="7" y="14" width="44" height="29" rx="6" fill="#c9822f" ${O}/><path d="M21 14v-4a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v4" fill="none" ${O}/><rect x="7" y="24" width="44" height="5" fill="#ffd36b" ${O}/>`,
+    `<rect x="3" y="20" width="52" height="23" rx="11" fill="#2e8b6a" ${O}/><path d="M17 20c2-8 22-8 24 0" fill="none" ${O}/><path d="M29 22v19" stroke="#0b2a4a" stroke-width="2"/>`,
+    `<rect x="12" y="8" width="34" height="35" rx="11" fill="#b8453d" ${O}/><rect x="17" y="26" width="24" height="12" rx="4" fill="#ffd36b" ${O}/><path d="M22 8c0-5 14-5 14 0" fill="none" ${O}/>`,
+    `<path d="M5 20 29 8l24 12" fill="#ffd36b" ${O}/><rect x="7" y="20" width="44" height="23" rx="5" fill="#2f6fd0" ${O}/><path d="M16 20v10M42 20v10" stroke="#fff" stroke-width="2.5"/>`,
+    `<path d="M2 24 8 9l22 8 22-8 6 15" fill="#e7c9a0" ${O}/><rect x="3" y="24" width="52" height="19" rx="8" fill="#7a4fb5" ${O}/><circle cx="29" cy="33" r="3" fill="#ffd36b"/>`,
+    `<rect x="8" y="12" width="42" height="31" rx="4" fill="#c3ccd6" ${O}/><path d="M24 12V8h10v4" fill="none" ${O}/><path d="M8 22h42M8 33h42" stroke="#0b2a4a" stroke-width="2"/>`
+  ];
+  const belt = [0,2,3,1,5,4,3,0,4,2,1,5].map(n => `<svg viewBox="0 0 58 46" aria-hidden="true" focusable="false">${bags[n]}</svg>`).join('');
   dialog(t('baggageTitle'), `<p class="muted baggage-sub">${t('baggageSub')}</p>
     <div class="info-pop">
       <article class="pop-card bag-closed"><small>${t('domain')}</small>

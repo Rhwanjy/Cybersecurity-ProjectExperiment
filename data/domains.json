@@ -79,8 +79,8 @@
   {
     "key": "training",
     "name": {
-      "en": "Awareness & Training",
-      "ar": "التوعية والتدريب"
+      "en": "Cybersecurity Awareness and Training",
+      "ar": "التوعية والتدريب في الأمن السيبراني"
     },
     "description": {
       "en": "Making sure staff recognize threats and know their security duties.",
@@ -107,28 +107,6 @@
     "description": {
       "en": "Protects customer-facing and internal applications, including the booking website, mobile app, and loyalty portal, from automated attacks, credential theft, and data scraping by setting and testing security requirements.",
       "ar": "يحمي التطبيقات الموجهة للعملاء والداخلية، ومنها موقع الحجز وتطبيق الجوال وبوابة الولاء، من الهجمات الآلية وسرقة بيانات الدخول وجمع البيانات الآلي، عبر وضع المتطلبات الأمنية واختبارها."
-    }
-  },
-  {
-    "key": "endpoint",
-    "name": {
-      "en": "Endpoint and Device Security",
-      "ar": "أمن الأجهزة الطرفية"
-    },
-    "description": {
-      "en": "Secures the devices staff and crews use, including pilot tablets, check-in kiosks, and gate terminals, against malware, tampering, and unauthorized physical access.",
-      "ar": "يؤمّن الأجهزة التي يستخدمها الموظفون وأطقم الطيران، ومنها الأجهزة اللوحية للطيارين وأكشاك تسجيل الوصول ومحطات البوابات، ضد البرمجيات الخبيثة والعبث والوصول المادي غير المصرّح به."
-    }
-  },
-  {
-    "key": "resilience",
-    "name": {
-      "en": "Operational Resilience and Recovery",
-      "ar": "المرونة التشغيلية والتعافي"
-    },
-    "description": {
-      "en": "Keeps flights and passenger services running through system outages and cyberattacks with tested manual fallback procedures and continuity plans.",
-      "ar": "يُبقي الرحلات وخدمات الركاب قيد التشغيل خلال الأعطال والهجمات السيبرانية عبر إجراءات احتياطية يدوية مجرَّبة وخطط للاستمرارية."
     }
   },
   {

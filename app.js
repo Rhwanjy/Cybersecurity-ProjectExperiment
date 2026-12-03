@@ -280,8 +280,6 @@ const domainIcons = {
   training:'<path d="m2 9 10-5 10 5-10 5Z"/><path d="M6 11.5V16c0 1.5 2.7 3 6 3s6-1.5 6-3v-4.5M22 9v6"/>',
   aircraft:'<path d="M21 3 3 10l6 3 3 6Z"/><path d="m9 13 5-5"/>',
   application:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M7 6.5h.01M10 6.5h.01"/>',
-  endpoint:'<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M11 18h2"/>',
-  resilience:'<path d="M20 12a8 8 0 1 1-2.5-5.8"/><path d="M20 4v5h-5"/>',
   threat:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>',
   other:'<path d="M12 3 4 6v6c0 4.5 3.2 7.8 8 9 4.8-1.2 8-4.5 8-9V6Z"/><path d="m8.5 12 2.5 2.5 4.5-5"/>'
 };
@@ -454,7 +452,7 @@ function render() {
   if (items.some(item => domainKeyOf(item) === 'other')) known.push(otherDomain());
   const groups = known.map(domain => {
     const all = items.filter(item => domainKeyOf(item) === domain.key);
-    return {domain, all, shown:all.filter(item => !state.hide || statusOf(item) !== 'closed')};
+    return {domain, all, shown:all.filter(item => !state.hide || !item.outcome)};
   }).filter(group => group.all.length);
   state.selected = state.selected.filter(key => groups.some(group => group.domain.key === key));
   const chosen = groups.filter(group => (!state.selected.length || state.selected.includes(group.domain.key)) && group.shown.length);

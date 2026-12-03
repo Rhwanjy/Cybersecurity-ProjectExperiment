@@ -45,7 +45,7 @@ const strings = {
   infoTitle:['Extra information','معلومات إضافية'],
   infoIntro:['Every domain, standard and control used by this checklist, with its definition and exact wording.','كل المجالات والمعايير والضوابط المستخدمة في هذه القائمة، مع تعريفها وصياغتها الحرفية.'],
   baggageTitle:['Baggage claim','استلام الأمتعة'], baggageSub:['Unpacking this ticket: its domain and its standard.','نفتح حقيبة هذا البند: مجاله ومعياره.'],
-  altitude:['Altitude','الارتفاع'], altShort:['ALT','ارتفاع'], feet:['ft','قدم'], crewSign:['— Your flight crew','— طاقم الرحلة'], outOrder:['OUT OF ORDER','معطّل'], outOrderSub:['Crew selection works on the Checklist page only.','اختيار الطاقم متاح في صفحة القائمة فقط.'],
+  altitude:['Altitude','الارتفاع'], altShort:['ALT','ارتفاع'], feet:['ft','قدم'], alsoLabel:['Also:','وأيضًا:'], crewSign:['— Your flight crew','— طاقم الرحلة'], outOrder:['OUT OF ORDER','معطّل'], outOrderSub:['Crew selection works on the Checklist page only.','اختيار الطاقم متاح في صفحة القائمة فقط.'],
   fullRef:['Open full reference','فتح المرجع الكامل'], definition:['Definition','التعريف'], standardCol:['Standard','المعيار'], controlCol:['Control','الضابط'],
   infoDomains:['Domains','المجالات'], infoStandards:['Standards and controls','المعايير والضوابط'],
   wording:['Exact wording','الصياغة الحرفية'], usedBy:['Used by items','البنود التي تستخدمه'], openSource:['Open source','فتح المصدر'],
@@ -173,7 +173,7 @@ function stub(item) {
     <span class="stub-label">${t('standard')}</span>
     <span class="stub-name">${name}</span>
     <span class="stub-clause"><bdi>${number}</bdi></span>
-    <span class="stub-says">${localized(ref.summary)}</span>
+    <span class="stub-says">${localized(ref.summary)}</span>${ref.also ? `<span class="stub-also"><bdi>${t('alsoLabel')} ${localized(ref.also)}</bdi></span>` : ''}
     <span class="stub-go">${t('moreInfo')}<svg viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M3 9 9 3M4 3h5v5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
     <span class="barcode" aria-hidden="true"></span></button>`;
 }
@@ -197,7 +197,7 @@ function resultBar(item) {
 let openSay = new Set();
 function sayBubble(item) {
   const who = auditors.find(person => person.key === item.auditor) || auditors[0];
-  if (!who) return '';
+  if (!who || !String(localized(item.example) || '').trim()) return '';
   const open = openSay.has(item.id);
   return `<div class="say ${open ? 'open' : ''}"><button type="button" class="mini" data-action="say" data-id="${escape(item.id)}" aria-expanded="${open}" aria-label="${t('clarify')}">${person(who, false, '16 14 108 96')}</button>
     <span class="trail" aria-hidden="true"><i></i><i></i></span>
@@ -507,7 +507,7 @@ function infoPage() {
       const ref = using[0].standard, url = webUrl(ref.url);
       const hit = highlight?.std === nameEn && highlight?.clause === clause;
       const first = index === 0 ? `<td class="std" rowspan="${clauses.length}"><strong>${localized(info.name)}</strong>${info.description ? `<p>${localized(info.description)}</p>` : ''}</td>` : '';
-      return `<tr class="ctl ${hit ? 'hl' : ''}">${first}<td><span class="stub-clause"><bdi>${escape(clause)}</bdi></span>${ref.summary ? `<span class="tag">${localized(ref.summary)}</span>` : ''}</td>
+      return `<tr class="ctl ${hit ? 'hl' : ''}">${first}<td><span class="stub-clause"><bdi>${escape(clause)}</bdi></span>${ref.summary ? `<span class="tag">${localized(ref.summary)}</span>` : ''}${ref.also ? `<span class="tag also"><bdi>${t('alsoLabel')} ${localized(ref.also)}</bdi></span>` : ''}</td>
         <td><blockquote class="preserve"><bdi>${localized(ref.excerpt)}</bdi></blockquote><span class="tag">${t(ref.type)}</span>${url ? `<a href="${escape(url)}" target="_blank" rel="noopener noreferrer">${t('openSource')}</a>` : ''}</td>
       </tr>`;
     }).join('');
@@ -596,7 +596,7 @@ function showInfo(item) {
       <article class="pop-card bag-open"><small>${t('standard')}</small>
         <h3>${localized(ref.name || {})}</h3><span class="stub-clause"><bdi>${escape(ref.clause || '')}</bdi></span>
         ${ref.excerpt ? `<blockquote class="preserve"><bdi>${localized(ref.excerpt)}</bdi></blockquote>` : ''}
-        <p><span class="tag">${t(ref.type || 'unverified')}</span></p>
+        ${ref.also ? `<p class="also-line"><bdi>${t('alsoLabel')} ${localized(ref.also)}</bdi></p>` : ''}<p><span class="tag">${t(ref.type || 'unverified')}</span></p>
         ${url ? `<p><a href="${escape(url)}" target="_blank" rel="noopener noreferrer">${t('openSource')}</a></p>` : ''}</article>
     </div>
     <div class="belt" aria-hidden="true"><div class="belt-track">${belt}${belt}</div></div>
